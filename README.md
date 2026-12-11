@@ -672,7 +672,19 @@
                 <i data-lucide="user" class="w-4 h-4"></i>
                 <span>1. Dados Gerais da Avaliação</span>
               </h3>
-              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Aluno(a) Avaliado(a) *</label>
+                  <select id="eval-student-select" required class="dm-input"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Idade na Avaliação</label>
+                  <input id="eval-age-display" type="text" readonly class="dm-input bg-zinc-950 text-zinc-300" value="-- anos" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Data da Avaliação *</label>
+                  <input id="eval-date" type="date" required class="dm-input" />
+                </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Profissional Responsável *</label>
                   <select id="eval-pro-select" required class="dm-input"></select>
@@ -1976,7 +1988,11 @@ service cloud.firestore {
       }
 
       document.querySelectorAll(".ala-panel").forEach((p) => p.classList.add("hidden"));
-      document.getElementById(`panel-${tabName}`).classList.remove("hidden");
+      const targetPanel = document.getElementById(`panel-${tabName}`);
+      if (targetPanel) {
+        targetPanel.classList.remove("hidden");
+      }
+      lucide.createIcons();
     }
 
     document.getElementById("tab-students-list").addEventListener("click", () => switchAlaSubtab("students-list"));
@@ -2107,14 +2123,38 @@ service cloud.firestore {
     }
 
     window.openNewEvaluationFor = function (studentId, sex) {
-      navigateTo(sex === "Masculino" ? "ala-masculina" : "ala-feminina");
-      switchAlaSubtab("evaluation-form");
+      if (sex) {
+        state.currentAla = sex === "Masculino" ? "Masculino" : "Feminino";
+      }
+      const targetView = state.currentAla === "Masculino" ? "ala-masculina" : "ala-feminina";
+      document.querySelectorAll(".app-view").forEach((v) => v.classList.add("hidden"));
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("bg-zinc-800", "text-yellow-400"));
+      document.querySelectorAll(`.nav-btn[data-view="${targetView}"]`).forEach((b) => {
+        b.classList.add("bg-zinc-800", "text-yellow-400");
+      });
+      document.getElementById("view-ala").classList.remove("hidden");
+      configureAlaView();
       prepareEvaluationForm(studentId);
+      switchAlaSubtab("evaluation-form");
     };
 
     window.openHistoryFor = function (studentId) {
+      const st = state.students.find((s) => s.id === studentId);
+      if (st && st.sex) {
+        state.currentAla = st.sex;
+        const targetView = st.sex === "Masculino" ? "ala-masculina" : "ala-feminina";
+        document.querySelectorAll(".app-view").forEach((v) => v.classList.add("hidden"));
+        document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("bg-zinc-800", "text-yellow-400"));
+        document.querySelectorAll(`.nav-btn[data-view="${targetView}"]`).forEach((b) => {
+          b.classList.add("bg-zinc-800", "text-yellow-400");
+        });
+        document.getElementById("view-ala").classList.remove("hidden");
+        configureAlaView();
+      }
       switchAlaSubtab("student-history");
-      document.getElementById("history-student-select").value = studentId;
+      if (studentId) {
+        document.getElementById("history-student-select").value = studentId;
+      }
       renderStudentHistory();
     };
 
@@ -2164,7 +2204,10 @@ service cloud.firestore {
       populateStudentSelects();
       populateProfessionalSelect();
       if (preselectStudentId) {
-        document.getElementById("eval-student-select").value = preselectStudentId;
+        const studentSelect = document.getElementById("eval-student-select");
+        if (studentSelect) {
+          studentSelect.value = preselectStudentId;
+        }
       }
       document.getElementById("eval-date").value = new Date().toISOString().split("T")[0];
       const unitObj = state.units.find((u) => u.id === state.activeUnitId);
@@ -2173,88 +2216,12 @@ service cloud.firestore {
     }
 
     function updateLiveCalculations() {
-      const studentId = document.getElementById("eval-student-select").value;
+      const studentId = document.getElementById("eval-student-select")?.value;
       const student = state.students.find((s) => s.id === studentId);
       const age = student ? calculateAge(student.dob) : null;
-      document.getElementById("eval-age-display").value = age ? `${age} anos` : "-- anos";
-
-      const weight = parseFloat(document.getElementById("eval-weight").value);
-      const height = parseFloat(document.getElementById("eval-height").value);
-      const bmiRes = calculateBMI(weight, height);
-      if (bmiRes) {
-        document.getElementById("live-bmi-value").textContent = formatNumberBR(bmiRes.value, 2);
-        document.getElementById("live-bmi-class").textContent = bmiRes.classification;
-      } else {
-        document.getElementById("live-bmi-value").textContent = "--";
-        document.getElementById("live-bmi-class").textContent = "Aguardando";
-      }
-
-      const method = document.getElementById("bf-method").value;
-      const neck = parseFloat(document.getElementById("m-neck").value);
-      const abdomen = parseFloat(document.getElementById("m-abdomen").value);
-      const waist = parseFloat(document.getElementById("m-waist").value);
-      const hip = parseFloat(document.getElementById("m-hip").value);
-
-      let bf = null;
-      let methodLabel = "US Navy";
-
-      if (method === "us_navy") {
-        bf = calculateUSNavyBodyFat(state.currentAla, height, neck, abdomen, waist, hip);
-        methodLabel = "Marinha Americana (US Navy)";
-      } else if (method === "pollock_3") {
-        const f1 = parseFloat(document.getElementById("fold-1").value);
-        const f2 = parseFloat(document.getElementById("fold-2").value);
-        const f3 = parseFloat(document.getElementById("fold-3").value);
-        bf = calculatePollock3(state.currentAla, age, f1, f2, f3);
-        methodLabel = "Jackson & Pollock (3 Dobras)";
-      } else if (method === "manual") {
-        const manualVal = parseFloat(document.getElementById("bf-manual-input").value);
-        bf = !isNaN(manualVal) && manualVal > 0 ? manualVal : null;
-        methodLabel = "Registro Manual Externo";
-      } else {
-        methodLabel = "Não avaliado";
-      }
-
-      document.getElementById("live-bf-value").textContent = bf ? `${formatNumberBR(bf, 1)}%` : "--";
-      document.getElementById("live-bf-method-badge").textContent = methodLabel;
-    }
-
-    document.getElementById("bf-method").addEventListener("change", (e) => {
-      const m = e.target.value;
-      document.getElementById("bf-us-navy-info").classList.toggle("hidden", m !== "us_navy");
-      document.getElementById("bf-pollock-fields").classList.toggle("hidden", m !== "pollock_3");
-      if (m === "pollock_3") document.getElementById("bf-pollock-fields").classList.add("grid");
-      document.getElementById("bf-manual-fields").classList.toggle("hidden", m !== "manual");
-      updateLiveCalculations();
-    });
-
-    [
-      "eval-student-select",
-      "eval-weight",
-      "eval-height",
-      "m-neck",
-      "m-abdomen",
-      "m-waist",
-      "m-hip",
-      "fold-1",
-      "fold-2",
-      "fold-3",
-      "bf-manual-input"
-    ].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.addEventListener("input", updateLiveCalculations);
-    });
-
-    // =========================================================================
-    // FINALIZAR AVALIAÇÃO E SALVAR NO HISTÓRICO DO FIRESTORE
-    // =========================================================================
-    document.getElementById("evaluation-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const studentId = document.getElementById("eval-student-select").value;
-      const student = state.students.find((s) => s.id === studentId);
-      if (!student) {
-        showToast("Selecione um aluno(a) válido antes de finalizar.", "error");
-        return;
+      const ageInput = document.getElementById("eval-age-display");
+      if (ageInput) {
+        ageInput.value = age ? `${age} anos` : "-- anos";
       }
 
       const weight = parseFloat(document.getElementById("eval-weight").value);
