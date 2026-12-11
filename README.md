@@ -1,615 +1,1361 @@
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
-  <title>Dolphin Med's — Avaliação Antropométrica</title>
-
-  <!-- Tailwind CSS -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dolphin Med's | Plataforma de Avaliação Antropométrica</title>
+  <!-- Tailwind CSS via CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            brand: {
-              yellow: '#FACC15',
-              yellowHover: '#EAB308',
-              dark: '#09090B',
-              surface: '#111113',
-              card: '#18181B',
-              border: '#27272A',
-              muted: '#A1A1AA'
-            }
-          },
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-          }
-        }
-      }
-    };
-  </script>
-
-  <!-- Fonte Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
-
-  <!-- Font Awesome -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
-
-  <!-- Chart.js -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-
-  <!-- Firebase SDKs v10.12.2 (Compat para execução direta em arquivo único) -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-
-  <!--
-    Referência de instalação / importação modular Firebase (Dolphin Med's):
-    npm install firebase
-
-    // Import the functions you need from the SDKs you need
-    import { initializeApp } from "firebase/app";
-    // TODO: Add SDKs for Firebase products that you want to use
-    // https://firebase.google.com/docs/web/setup#available-libraries
-
-    // Your web app's Firebase configuration
-    const firebaseConfig = {
-      apiKey: "AIzaSyBq3x-XDb1P27M_ag9Uuer5CC5xUCyDi5k",
-      authDomain: "dolphin-med-s.firebaseapp.com",
-      projectId: "dolphin-med-s",
-      storageBucket: "dolphin-med-s.firebasestorage.app",
-      messagingSenderId: "1097186333453",
-      appId: "1:1097186333453:web:2a34659e2265fa6ad51644"
-    };
-
-    // Initialize Firebase
-    const app = initializeApp(firebaseConfig);
-  -->
+  <!-- Fontes Google: Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <!-- Ícones Lucide -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Chart.js para gráficos de evolução -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <style>
-    /* ========================================================================
-       IDENTIDADE VISUAL DOLPHIN MED'S (AMARELO, PRETO, BRANCO E CINZA)
-       ======================================================================== */
+    /* Configurações de base e identidade visual Dolphin Med's */
     :root {
-      --bg-main: #09090B;
-      --bg-surface: #111113;
-      --bg-card: #18181B;
-      --border-gray: #27272A;
-      --accent-yellow: #FACC15;
-      --accent-yellow-hover: #EAB308;
+      --primary-yellow: #FACC15;
+      --primary-yellow-hover: #EAB308;
+      --bg-black: #09090B;
+      --card-dark: #141417;
+      --card-border: #27272A;
+      --text-white: #FAFAFA;
+      --text-gray: #A1A1AA;
     }
 
     * {
+      font-family: 'Inter', sans-serif;
       box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
     }
 
-    html, body {
+    body {
+      background-color: var(--bg-black);
+      color: var(--text-white);
       margin: 0;
       padding: 0;
-      font-family: 'Inter', system-ui, -apple-system, sans-serif;
-      background-color: var(--bg-main);
-      color: #FFFFFF;
       overflow-x: hidden;
     }
 
+    /* Scrollbar customizada */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
     }
     ::-webkit-scrollbar-track {
-      background: #111113;
+      background: #09090B;
     }
     ::-webkit-scrollbar-thumb {
-      background: #3F3F46;
+      background: #27272A;
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
       background: #FACC15;
     }
 
+    /* Animações suaves */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
     @keyframes fadeIn {
       from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
-    .animate-fade-in {
-      animation: fadeIn 0.24s ease-out forwards;
-    }
 
-    @keyframes pulseMarker {
-      0% { transform: scale(0.92); opacity: 0.9; }
-      70% { transform: scale(1.5); opacity: 0; }
-      100% { transform: scale(0.92); opacity: 0; }
-    }
-    .marker-pulse {
-      transform-box: fill-box;
-      transform-origin: center;
-      animation: pulseMarker 2.1s infinite;
-    }
-
-    /* Campos brancos/claros de alto contraste ou campos dark padronizados */
-    .form-input {
-      width: 100%;
-      background-color: #FFFFFF;
-      color: #09090B;
-      border: 1.5px solid #D4D4D8;
+    /* Inputs e Campos em alto contraste */
+    .dm-input {
+      background-color: #18181B;
+      border: 1px solid #3F3F46;
+      color: #FFFFFF;
       border-radius: 0.65rem;
       padding: 0.65rem 0.85rem;
+      width: 100%;
+      transition: all 0.2s;
       font-size: 0.925rem;
-      font-weight: 500;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    .form-input::placeholder {
-      color: #71717A;
-      font-weight: 400;
-    }
-    .form-input:focus {
+    .dm-input:focus {
       outline: none;
-      border-color: #EAB308;
-      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.28);
+      border-color: #FACC15;
+      box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.2);
     }
-    .form-input:disabled,
-    .form-input[readonly] {
-      background-color: #27272A;
-      color: #E4E4E7;
-      border-color: #3F3F46;
-      cursor: not-allowed;
+    .dm-input::placeholder {
+      color: #71717A;
     }
 
-    /* ========================================================================
-       IMPRESSÃO PROFISSIONAL A4 BRANCO (@media print)
-       ======================================================================== */
-    @page {
-      size: A4 portrait;
-      margin: 12mm;
+    /* Botões padrão */
+    .btn-yellow {
+      background-color: #FACC15;
+      color: #09090B;
+      font-weight: 700;
+      border-radius: 0.65rem;
+      padding: 0.65rem 1.25rem;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .btn-yellow:hover {
+      background-color: #EAB308;
+      transform: translateY(-1px);
+    }
+    .btn-yellow:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn-dark {
+      background-color: #27272A;
+      color: #FAFAFA;
+      font-weight: 600;
+      border-radius: 0.65rem;
+      padding: 0.65rem 1.15rem;
+      border: 1px solid #3F3F46;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .btn-dark:hover {
+      background-color: #3F3F46;
+      border-color: #52525B;
+    }
+
+    /* Pontos clicáveis no Guia Anatômico SVG */
+    .anatomy-hotspot {
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .anatomy-hotspot:hover circle {
+      fill: #FACC15;
+      r: 9;
+    }
+    .anatomy-hotspot.active circle {
+      fill: #FACC15;
+      stroke: #FFFFFF;
+      stroke-width: 3;
+      r: 10;
+    }
+
+    /* =========================================================================
+       REGRAS DE IMPRESSÃO A4 BRANCA (ECONOMIA DE TINTA E LAYOUT PROFISSIONAL)
+       ========================================================================= */
+    #print-area {
+      display: none;
     }
 
     @media print {
-      html, body {
-        background: #FFFFFF !important;
-        color: #000000 !important;
-        font-size: 10.2pt !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        width: 100% !important;
-        height: auto !important;
-        overflow: visible !important;
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
       }
 
+      body {
+        background: #FFFFFF !important;
+        color: #000000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      /* Oculta toda a interface web escura */
       #auth-screen,
+      #unauthorized-screen,
       #app-shell,
       #toast-container,
-      #confirm-modal,
-      #anatomy-quick-modal,
-      #rules-modal,
-      .no-print {
+      #modal-backdrop {
         display: none !important;
       }
 
+      /* Exibe apenas a folha A4 preparada */
       #print-area {
         display: block !important;
-        position: static !important;
-        width: 100% !important;
+        width: 100%;
         background: #FFFFFF !important;
-        color: #000000 !important;
-        padding: 0 !important;
-        margin: 0 !important;
+        color: #111827 !important;
+        font-size: 11pt;
+        line-height: 1.4;
       }
 
-      #print-area * {
-        color: #000000 !important;
-        box-shadow: none !important;
+      .print-box {
+        border: 1px solid #D1D5DB;
+        border-radius: 6px;
+        padding: 10px 14px;
+        margin-bottom: 12px;
+        page-break-inside: avoid;
       }
 
       .print-header-bar {
-        border-bottom: 3px solid #EAB308 !important;
+        border-bottom: 3px solid #EAB308;
+        padding-bottom: 10px;
+        margin-bottom: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
       }
 
-      .print-yellow-pill {
-        background-color: #FEF9C3 !important;
-        border: 1.5px solid #EAB308 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+      .print-section-title {
+        font-size: 10pt;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: #111827;
+        border-left: 4px solid #EAB308;
+        padding-left: 8px;
+        margin-bottom: 8px;
+        background-color: #F9FAFB;
+        padding-top: 3px;
+        padding-bottom: 3px;
       }
 
-      .print-table th {
-        background-color: #F4F4F5 !important;
-        border: 1px solid #A1A1AA !important;
-        font-weight: 700 !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+      .print-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 8px;
       }
-
+      .print-table th,
       .print-table td {
-        border: 1px solid #D4D4D8 !important;
+        border: 1px solid #D1D5DB;
+        padding: 6px 8px;
+        text-align: left;
+        font-size: 9.5pt;
       }
-
-      .print-card {
-        border: 1px solid #A1A1AA !important;
-        background-color: #FFFFFF !important;
-        page-break-inside: avoid;
+      .print-table th {
+        background-color: #F3F4F6;
+        font-weight: 700;
+        color: #111827;
       }
     }
   </style>
 </head>
-<body class="bg-brand-dark text-white min-h-screen flex flex-col">
+<body>
 
-  <!-- ========================================================================
-       NOTIFICAÇÕES TOAST & MODAL DE CONFIRMAÇÃO
-       ======================================================================== -->
-  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] pointer-events-none"></div>
+  <!-- =========================================================================
+       NOTIFICAÇÕES FLUTUANTES (SUBSTITUI ALERT() NATIVO)
+       ========================================================================= -->
+  <div id="toast-container" class="fixed top-4 right-4 z-[9999] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-  <div id="confirm-modal" class="hidden fixed inset-0 z-[9990] bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-brand-card border border-brand-border rounded-2xl max-w-md w-full p-6 shadow-2xl animate-fade-in">
+  <!-- =========================================================================
+       MODAL DE CONFIRMAÇÃO CUSTOMIZADO (SUBSTITUI CONFIRM() NATIVO)
+       ========================================================================= -->
+  <div id="modal-backdrop" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[9990] hidden items-center justify-center p-4">
+    <div class="bg-zinc-900 border border-zinc-700 rounded-2xl max-w-md w-full p-6 shadow-2xl fade-in">
       <div class="flex items-center gap-3 mb-3">
-        <div class="w-10 h-10 rounded-xl bg-brand-yellow/15 text-brand-yellow flex items-center justify-center text-lg">
-          <i class="fa-solid fa-triangle-exclamation"></i>
+        <div class="w-10 h-10 rounded-xl bg-yellow-400/15 text-yellow-400 flex items-center justify-center">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
         </div>
-        <h3 id="confirm-title" class="text-lg font-bold text-white">Confirmar exclusão</h3>
+        <h3 id="modal-title" class="text-lg font-bold text-white">Confirmação</h3>
       </div>
-      <p id="confirm-msg" class="text-sm text-brand-muted mb-6 leading-relaxed"></p>
+      <p id="modal-message" class="text-zinc-300 text-sm mb-6 leading-relaxed">Deseja prosseguir?</p>
       <div class="flex justify-end gap-3">
-        <button id="confirm-cancel" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-semibold transition">
-          Cancelar
-        </button>
-        <button id="confirm-ok" class="px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black text-sm font-extrabold transition">
-          Confirmar
-        </button>
+        <button id="modal-cancel" class="btn-dark text-sm">Cancelar</button>
+        <button id="modal-confirm" class="btn-yellow text-sm">Confirmar</button>
       </div>
     </div>
   </div>
 
-  <!-- ========================================================================
-       TELA DE LOGIN GOOGLE OBRIGATÓRIO — DOLPHIN MED'S
-       ======================================================================== -->
-  <div id="auth-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-brand-dark relative overflow-y-auto">
-    <div class="absolute top-0 left-1/2 -translate-x-1/2 w-[520px] h-[240px] bg-brand-yellow/10 blur-[120px] pointer-events-none"></div>
+  <!-- =========================================================================
+       TELA 1: LOGIN OBRIGATÓRIO COM GOOGLE (BLOQUEIO TOTAL SEM AUTENTICAÇÃO)
+       ========================================================================= -->
+  <section id="auth-screen" class="min-h-screen flex flex-col items-center justify-center p-4 bg-zinc-950 relative overflow-hidden">
+    <!-- Detalhe visual de fundo -->
+    <div class="absolute -top-32 -left-32 w-96 h-96 bg-yellow-400/10 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="absolute -bottom-32 -right-32 w-96 h-96 bg-yellow-400/5 rounded-full blur-3xl pointer-events-none"></div>
 
-    <div class="w-full max-w-lg bg-brand-surface border border-brand-border rounded-3xl p-6 sm:p-8 shadow-2xl relative z-10 my-6">
-      <div class="flex flex-col items-center text-center mb-6">
-        <div class="w-16 h-16 rounded-2xl bg-brand-yellow text-black flex items-center justify-center text-3xl font-black shadow-lg shadow-brand-yellow/20 mb-4">
-          <i class="fa-solid fa-wave-square"></i>
-        </div>
-        <h1 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
-          Dolphin <span class="text-brand-yellow">Med's</span>
-        </h1>
-        <p class="text-xs sm:text-sm text-brand-muted mt-1">
-          Sistema de Avaliação Antropométrica &amp; Composição Corporal
+    <div class="max-w-md w-full bg-zinc-900/90 border border-zinc-800 rounded-3xl p-8 shadow-2xl text-center relative z-10 fade-in">
+      <div class="w-16 h-16 rounded-2xl bg-yellow-400 text-zinc-950 flex items-center justify-center mx-auto mb-5 shadow-lg shadow-yellow-400/20">
+        <i data-lucide="activity" class="w-9 h-9 stroke-[2.5]"></i>
+      </div>
+      <h1 class="text-3xl font-extrabold tracking-tight text-white mb-1">Dolphin <span class="text-yellow-400">Med's</span></h1>
+      <p class="text-xs uppercase tracking-widest text-zinc-400 font-semibold mb-6">Plataforma de Avaliação Antropométrica</p>
+
+      <div class="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 mb-6 text-left">
+        <p class="text-sm text-zinc-300 leading-relaxed">
+          Acesso restrito a profissionais autorizados. Utilize sua conta <strong>Google</strong> institucional ou pessoal cadastrada pelo administrador da academia.
         </p>
-        <span class="mt-2 inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-300">
-          <i class="fa-solid fa-cloud text-brand-yellow"></i> Projeto: dolphin-med-s
-        </span>
       </div>
 
-      <!-- Status da Conexão Firebase -->
-      <div id="auth-status-box" class="mb-5 p-3.5 rounded-xl border border-zinc-800 bg-zinc-900/90 text-xs flex items-start gap-3">
-        <i id="auth-status-icon" class="fa-solid fa-circle-notch fa-spin text-brand-yellow text-base mt-0.5"></i>
-        <div>
-          <p id="auth-status-title" class="font-bold text-white">Conectando ao Firebase (dolphin-med-s)...</p>
-          <p id="auth-status-desc" class="text-brand-muted mt-0.5">Preparando autenticação Google e armazenamento Firestore.</p>
-        </div>
+      <button id="btn-google-login" class="w-full bg-white hover:bg-zinc-100 text-zinc-950 font-bold py-3.5 px-5 rounded-xl flex items-center justify-center gap-3 transition shadow-lg cursor-pointer">
+        <!-- SVG Oficial Google -->
+        <svg class="w-5 h-5" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
+          <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"/>
+          <path fill="#FBBC05" d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"/>
+          <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"/>
+        </svg>
+        <span>ENTRAR COM GOOGLE</span>
+      </button>
+
+      <div id="auth-loading" class="hidden mt-4 text-sm text-yellow-400 flex items-center justify-center gap-2">
+        <i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i>
+        <span>Verificando credenciais e permissões...</span>
       </div>
 
-      <!-- Botão Único de Entrada via Conta Google -->
-      <div class="space-y-4">
-        <button id="btn-google-login" onclick="signInWithGoogle()" class="w-full py-3.5 px-5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-black text-sm sm:text-base tracking-wide flex items-center justify-center gap-3 shadow-lg shadow-brand-yellow/20 transition transform active:scale-[0.99]">
-          <svg class="w-5 h-5" viewBox="0 0 24 24">
-            <path fill="#09090B" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27c3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10c5.35 0 9.25-3.67 9.25-9.09c0-1.15-.15-1.81-.15-1.81Z"/>
-          </svg>
-          ENTRAR COM GOOGLE
-        </button>
+      <div id="auth-error-box" class="hidden mt-4 p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-red-300 text-xs text-left"></div>
 
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-4 text-xs text-brand-muted space-y-1.5">
-          <p class="text-white font-semibold flex items-center gap-2">
-            <i class="fa-solid fa-lock text-brand-yellow"></i> Controle de Acesso
-          </p>
-          <p>• Acesso exclusivo por conta Google autorizada no sistema.</p>
-          <p>• Sem modo visitante ou login por senha.</p>
-        </div>
-
-        <!-- Bloqueio de Conta Não Autorizada -->
-        <div id="access-denied-panel" class="hidden p-4 rounded-xl bg-red-950/60 border border-red-700/70 text-xs text-red-200 space-y-2.5">
-          <p class="font-bold text-red-400 text-sm flex items-center gap-2">
-            <i class="fa-solid fa-user-slash"></i> Conta Google Não Autorizada
-          </p>
-          <p id="access-denied-text">Seu e-mail não consta como profissional ativo na Dolphin Med's.</p>
-          <button onclick="signOutGoogle()" class="px-3.5 py-2 rounded-lg bg-red-800/80 hover:bg-red-700 text-white font-bold">
-            Sair desta conta
-          </button>
-        </div>
-
-        <div class="pt-2 flex justify-center">
-          <button onclick="openRulesModal()" class="text-xs text-brand-yellow hover:underline font-semibold flex items-center gap-1.5">
-            <i class="fa-solid fa-shield-halved"></i> Ver Regras Permanentes do Firestore
-          </button>
-        </div>
-      </div>
+      <p class="mt-6 text-xs text-zinc-500">
+        Protegido por Firebase Authentication & Cloud Firestore Security.
+      </p>
     </div>
-  </div>
+  </section>
 
-  <!-- ========================================================================
-       APLICAÇÃO PRINCIPAL (SOMENTE APÓS AUTENTICAÇÃO E AUTORIZAÇÃO)
-       ======================================================================== -->
+  <!-- =========================================================================
+       TELA 2: BLOQUEIO DE E-MAIL NÃO AUTORIZADO PELO ADMINISTRADOR
+       ========================================================================= -->
+  <section id="unauthorized-screen" class="hidden min-h-screen flex-col items-center justify-center p-4 bg-zinc-950">
+    <div class="max-w-md w-full bg-zinc-900 border border-red-500/40 rounded-3xl p-8 text-center shadow-2xl">
+      <div class="w-16 h-16 rounded-2xl bg-red-500/15 text-red-400 flex items-center justify-center mx-auto mb-4">
+        <i data-lucide="shield-alert" class="w-9 h-9"></i>
+      </div>
+      <h2 class="text-2xl font-bold text-white mb-2">Acesso Não Autorizado</h2>
+      <p class="text-sm text-zinc-300 mb-4">
+        O e-mail <strong id="unauth-email" class="text-yellow-400"></strong> não possui autorização ativa para acessar o sistema <strong>Dolphin Med's</strong>.
+      </p>
+      <p class="text-xs text-zinc-400 mb-6">
+        Solicite ao Administrador Principal da academia que cadastre seu e-mail Google na seção <em>Gerenciar Profissionais</em> e ative seu perfil.
+      </p>
+      <button id="btn-unauth-logout" class="btn-yellow w-full">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        Sair e Trocar Conta Google
+      </button>
+    </div>
+  </section>
+
+  <!-- =========================================================================
+       TELA 3: APLICATIVO PRINCIPAL (SHELL RESPONSIVO)
+       ========================================================================= -->
   <div id="app-shell" class="hidden min-h-screen flex flex-col lg:flex-row">
 
-    <!-- Overlay Mobile -->
-    <div id="sidebar-overlay" onclick="toggleSidebar(false)" class="hidden fixed inset-0 bg-black/75 z-40 lg:hidden"></div>
-
-    <!-- Menu Lateral (Desktop + Mobile Drawer) -->
-    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-50 h-screen w-72 bg-brand-surface border-r border-brand-border flex flex-col transition-transform duration-300 -translate-x-full lg:translate-x-0">
-      <!-- Topo Marca -->
-      <div class="p-4 border-b border-brand-border flex items-center justify-between gap-2">
-        <div class="flex items-center gap-3 min-w-0">
-          <img id="brand-logo-img" src="" alt="Logo Dolphin Med's" class="hidden w-10 h-10 rounded-xl object-cover bg-white p-0.5 shrink-0" />
-          <div id="brand-logo-fallback" class="w-10 h-10 rounded-xl bg-brand-yellow text-black flex items-center justify-center font-black text-lg shrink-0">
-            <i class="fa-solid fa-wave-square"></i>
-          </div>
-          <div class="min-w-0">
-            <h2 id="sidebar-brand-name" class="font-black text-sm text-white truncate">Dolphin Med's</h2>
-            <p id="sidebar-active-unit" class="text-[11px] text-brand-yellow font-semibold truncate">Todas as Unidades</p>
-          </div>
+    <!-- MENU LATERAL DESKTOP (SIDEBAR) -->
+    <aside id="sidebar" class="hidden lg:flex lg:flex-col lg:w-72 bg-zinc-900 border-r border-zinc-800 fixed inset-y-0 left-0 z-40">
+      <!-- Logo & Nome -->
+      <div class="p-6 border-b border-zinc-800 flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black shrink-0">
+          <i data-lucide="activity" class="w-6 h-6 stroke-[2.5]"></i>
         </div>
-        <button onclick="toggleSidebar(false)" class="lg:hidden p-2 rounded-lg text-zinc-400 hover:text-white">
-          <i class="fa-solid fa-xmark text-lg"></i>
-        </button>
+        <div class="overflow-hidden">
+          <h1 class="text-lg font-extrabold text-white leading-tight truncate">Dolphin <span class="text-yellow-400">Med's</span></h1>
+          <p id="sidebar-gym-name" class="text-xs text-zinc-400 truncate">Avaliação Antropométrica</p>
+        </div>
+      </div>
+
+      <!-- Seletor de Unidade Ativa -->
+      <div class="px-4 pt-4">
+        <label class="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">Unidade Ativa</label>
+        <select id="active-unit-selector" class="dm-input text-xs font-semibold bg-zinc-950 border-zinc-700"></select>
       </div>
 
       <!-- Links de Navegação -->
-      <nav class="flex-1 overflow-y-auto p-3 space-y-5">
-        <div>
-          <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">Principal</p>
-          <div class="space-y-1">
-            <button data-route="dashboard" onclick="navigate('dashboard')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-chart-pie w-5 text-center"></i>
-              <span>Painel Principal</span>
-            </button>
-            <button data-route="anatomy" onclick="navigate('anatomy')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-person-rays w-5 text-center"></i>
-              <span>Guia Visual Anatômico</span>
-            </button>
-          </div>
-        </div>
+      <nav class="flex-1 overflow-y-auto p-4 space-y-1.5" id="desktop-nav">
+        <button data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+          <i data-lucide="layout-dashboard" class="w-4 h-4 text-yellow-400"></i>
+          <span>Painel Principal</span>
+        </button>
 
-        <!-- ALA MASCULINA -->
-        <div id="menu-wing-m">
-          <div class="px-3 flex items-center justify-between mb-1.5">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-brand-yellow">Ala Masculina</p>
-            <i class="fa-solid fa-mars text-xs text-brand-yellow"></i>
-          </div>
-          <div class="space-y-1">
-            <button data-route="students-M" onclick="navigate('students-M')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-users w-5 text-center"></i>
-              <span>Alunos (Masculino)</span>
-            </button>
-            <button data-route="eval-M" onclick="navigate('eval-M')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-ruler-combined w-5 text-center"></i>
-              <span>Ficha &amp; Avaliação (M)</span>
-            </button>
-            <button data-route="history-M" onclick="navigate('history-M')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
-              <span>Histórico &amp; Comparação (M)</span>
-            </button>
-          </div>
-        </div>
+        <div class="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Alas de Avaliação</div>
 
-        <!-- ALA FEMININA -->
-        <div id="menu-wing-f">
-          <div class="px-3 flex items-center justify-between mb-1.5">
-            <p class="text-[10px] font-bold uppercase tracking-wider text-brand-yellow">Ala Feminina</p>
-            <i class="fa-solid fa-venus text-xs text-brand-yellow"></i>
-          </div>
-          <div class="space-y-1">
-            <button data-route="students-F" onclick="navigate('students-F')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-users w-5 text-center"></i>
-              <span>Alunas (Feminino)</span>
-            </button>
-            <button data-route="eval-F" onclick="navigate('eval-F')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-ruler-combined w-5 text-center"></i>
-              <span>Ficha &amp; Avaliação (F)</span>
-            </button>
-            <button data-route="history-F" onclick="navigate('history-F')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-clock-rotate-left w-5 text-center"></i>
-              <span>Histórico &amp; Comparação (F)</span>
-            </button>
-          </div>
-        </div>
+        <button id="nav-ala-masculina" data-view="ala-masculina" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+          <i data-lucide="user-check" class="w-4 h-4 text-blue-400"></i>
+          <span>Ala Masculina</span>
+        </button>
 
-        <!-- ADMINISTRAÇÃO -->
-        <div id="menu-admin">
-          <p class="px-3 text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1.5">Gestão &amp; Segurança</p>
-          <div class="space-y-1">
-            <button data-route="professionals" onclick="navigate('professionals')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-user-shield w-5 text-center"></i>
-              <span>Gerenciar Profissionais</span>
-            </button>
-            <button data-route="units" onclick="navigate('units')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-building w-5 text-center"></i>
-              <span>Unidades</span>
-            </button>
-            <button data-route="settings" onclick="navigate('settings')" class="route-btn w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition">
-              <i class="fa-solid fa-sliders w-5 text-center"></i>
-              <span>Configurações &amp; Backup</span>
-            </button>
-          </div>
+        <button id="nav-ala-feminina" data-view="ala-feminina" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+          <i data-lucide="user-check" class="w-4 h-4 text-pink-400"></i>
+          <span>Ala Feminina</span>
+        </button>
+
+        <div class="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Capacitação & Apoio</div>
+
+        <button data-view="guia-anatomico" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+          <i data-lucide="scan-line" class="w-4 h-4 text-yellow-400"></i>
+          <span>Guia Visual Anatômico</span>
+        </button>
+
+        <!-- Seção Exclusiva do Administrador Principal -->
+        <div id="admin-menu-section">
+          <div class="pt-3 pb-1 px-3 text-[11px] font-bold uppercase tracking-wider text-zinc-500">Administração</div>
+
+          <button data-view="profissionais" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+            <i data-lucide="users" class="w-4 h-4 text-yellow-400"></i>
+            <span>Gerenciar Profissionais</span>
+          </button>
+
+          <button data-view="unidades" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+            <i data-lucide="building-2" class="w-4 h-4 text-yellow-400"></i>
+            <span>Unidades da Academia</span>
+          </button>
+
+          <button data-view="configuracoes" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+            <i data-lucide="settings" class="w-4 h-4 text-yellow-400"></i>
+            <span>Configurações & Backup</span>
+          </button>
+
+          <button data-view="firebase-docs" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-zinc-300 hover:bg-zinc-800 transition">
+            <i data-lucide="shield-check" class="w-4 h-4 text-emerald-400"></i>
+            <span>Segurança Firebase</span>
+          </button>
         </div>
       </nav>
 
       <!-- Perfil do Usuário Logado -->
-      <div class="p-3 border-t border-brand-border bg-black/40">
-        <div class="flex items-center gap-3 mb-2.5">
-          <img id="profile-avatar" src="https://placehold.co/80x80/FACC15/09090B?text=D" alt="Avatar" class="w-10 h-10 rounded-full border-2 border-brand-yellow object-cover shrink-0" />
-          <div class="min-w-0 flex-1">
-            <p id="profile-name" class="text-xs font-bold text-white truncate">Usuário</p>
-            <p id="profile-role" class="text-[11px] text-brand-yellow font-semibold truncate">Administrador</p>
+      <div class="p-4 border-t border-zinc-800 bg-zinc-950/60">
+        <div class="flex items-center gap-3 mb-3">
+          <img id="user-photo" src="https://placehold.co/80x80/18181B/FACC15?text=DM" onerror="this.src='https://placehold.co/80x80/18181B/FACC15?text=DM'" alt="Foto do Usuário" class="w-10 h-10 rounded-full border-2 border-yellow-400 object-cover" />
+          <div class="overflow-hidden flex-1">
+            <p id="user-name" class="text-sm font-bold text-white truncate">Profissional</p>
+            <p id="user-role-badge" class="text-[11px] font-semibold text-yellow-400 truncate">Administrador</p>
           </div>
         </div>
-        <button onclick="signOutGoogle()" class="w-full py-2 px-3 rounded-xl bg-zinc-800 hover:bg-red-950 hover:text-red-300 border border-zinc-700 text-xs font-semibold text-zinc-200 transition flex items-center justify-center gap-2">
-          <i class="fa-solid fa-right-from-bracket"></i> Sair
+        <button id="btn-logout" class="w-full btn-dark text-xs py-2 text-red-300 hover:text-red-200 hover:border-red-500/40">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          <span>Sair da Conta</span>
         </button>
       </div>
     </aside>
 
-    <!-- Conteúdo Principal -->
-    <div class="flex-1 flex flex-col min-w-0">
-      <header class="sticky top-0 z-30 bg-brand-surface/95 backdrop-blur-md border-b border-brand-border px-4 py-3 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3 min-w-0">
-          <button onclick="toggleSidebar(true)" class="lg:hidden p-2.5 rounded-xl bg-brand-card border border-brand-border text-brand-yellow shrink-0">
-            <i class="fa-solid fa-bars text-base"></i>
+    <!-- CABEÇALHO MOBILE / TABLET -->
+    <header class="lg:hidden bg-zinc-900 border-b border-zinc-800 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black">
+          <i data-lucide="activity" class="w-5 h-5 stroke-[2.5]"></i>
+        </div>
+        <div>
+          <span class="font-extrabold text-white text-base">Dolphin <span class="text-yellow-400">Med's</span></span>
+          <p id="mobile-unit-label" class="text-[11px] text-zinc-400 leading-none">Unidade Matriz</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <img id="mobile-user-photo" src="https://placehold.co/80x80/18181B/FACC15?text=DM" onerror="this.src='https://placehold.co/80x80/18181B/FACC15?text=DM'" alt="Avatar" class="w-8 h-8 rounded-full border border-yellow-400 object-cover" />
+        <button id="btn-mobile-menu" class="p-2 rounded-xl bg-zinc-800 text-white hover:bg-zinc-700">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- DRAWER MOBILE -->
+    <div id="mobile-drawer" class="fixed inset-0 bg-black/80 z-50 hidden lg:hidden">
+      <div class="w-72 bg-zinc-900 h-full p-5 flex flex-col border-r border-zinc-800 overflow-y-auto">
+        <div class="flex items-center justify-between mb-5">
+          <span class="font-extrabold text-lg text-white">Dolphin <span class="text-yellow-400">Med's</span></span>
+          <button id="btn-close-mobile-menu" class="p-2 rounded-lg bg-zinc-800 text-zinc-300">
+            <i data-lucide="x" class="w-5 h-5"></i>
           </button>
-          <div class="min-w-0">
-            <h1 id="header-title" class="text-base sm:text-lg font-extrabold text-white truncate">Painel Principal</h1>
-            <p id="header-subtitle" class="text-xs text-brand-muted hidden sm:block truncate">Dolphin Med's — Avaliação Antropométrica</p>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-[11px] font-bold uppercase text-zinc-400 mb-1">Unidade Ativa</label>
+          <select id="mobile-unit-selector" class="dm-input text-xs"></select>
+        </div>
+
+        <div id="mobile-nav-links" class="space-y-1.5 flex-1"></div>
+
+        <button id="btn-mobile-logout" class="mt-6 btn-dark text-xs text-red-300 w-full">
+          <i data-lucide="log-out" class="w-4 h-4"></i>
+          <span>Sair da Conta</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ÁREA DE CONTEÚDO PRINCIPAL -->
+    <main class="flex-1 lg:ml-72 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+
+      <!-- =====================================================================
+           VIEW 1: PAINEL PRINCIPAL (DASHBOARD)
+           ===================================================================== -->
+      <div id="view-dashboard" class="app-view space-y-6 fade-in">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+          <div>
+            <span class="inline-block text-xs font-bold uppercase tracking-wider text-yellow-400 mb-1">Visão Geral da Unidade</span>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-white">Painel Principal</h2>
+            <p id="dash-subtitle" class="text-sm text-zinc-400 mt-1">Acompanhe indicadores antropométricos, alunos ativos e reavaliações.</p>
+          </div>
+          <div class="flex flex-wrap gap-2.5">
+            <button id="quick-ala-masc" onclick="navigateTo('ala-masculina')" class="btn-yellow text-sm">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Ala Masculina</span>
+            </button>
+            <button id="quick-ala-fem" onclick="navigateTo('ala-feminina')" class="btn-dark text-sm border-yellow-400/40 text-yellow-400">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>Ala Feminina</span>
+            </button>
           </div>
         </div>
 
-        <div class="flex items-center gap-2 shrink-0">
-          <div class="flex items-center gap-2 bg-brand-card border border-brand-border rounded-xl px-2.5 py-1.5">
-            <i class="fa-solid fa-location-dot text-brand-yellow text-xs"></i>
-            <select id="header-unit-select" onchange="switchActiveUnit(this.value)" class="bg-transparent text-xs sm:text-sm font-semibold text-white focus:outline-none max-w-[135px] sm:max-w-[200px]">
-              <option value="ALL">Todas as Unidades</option>
-            </select>
+        <!-- KPIs / Cards de Estatísticas -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-400">Total de Alunos</span>
+              <div class="w-9 h-9 rounded-xl bg-yellow-400/15 text-yellow-400 flex items-center justify-center">
+                <i data-lucide="users" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p id="kpi-total-students" class="text-3xl font-extrabold text-white">0</p>
+            <p class="text-xs text-zinc-400 mt-1">Cadastrados na unidade ativa</p>
           </div>
-          <button onclick="openRulesModal()" title="Regras Permanentes Firestore" class="p-2.5 rounded-xl bg-brand-card border border-brand-border text-zinc-300 hover:text-brand-yellow transition">
-            <i class="fa-solid fa-shield-halved"></i>
+
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-400">Ala Masculina / Feminina</span>
+              <div class="w-9 h-9 rounded-xl bg-blue-400/15 text-blue-400 flex items-center justify-center">
+                <i data-lucide="split" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p class="text-3xl font-extrabold text-white">
+              <span id="kpi-male-count" class="text-blue-400">0</span>
+              <span class="text-zinc-600 text-xl">/</span>
+              <span id="kpi-female-count" class="text-pink-400">0</span>
+            </p>
+            <p class="text-xs text-zinc-400 mt-1">Homens / Mulheres</p>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-400">Avaliações Realizadas</span>
+              <div class="w-9 h-9 rounded-xl bg-emerald-400/15 text-emerald-400 flex items-center justify-center">
+                <i data-lucide="clipboard-check" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p id="kpi-total-evals" class="text-3xl font-extrabold text-white">0</p>
+            <p class="text-xs text-zinc-400 mt-1">Fichas salvas no histórico</p>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase text-zinc-400">Equipe & Unidades</span>
+              <div class="w-9 h-9 rounded-xl bg-purple-400/15 text-purple-400 flex items-center justify-center">
+                <i data-lucide="building" class="w-5 h-5"></i>
+              </div>
+            </div>
+            <p class="text-3xl font-extrabold text-white">
+              <span id="kpi-pros-count">0</span>
+              <span class="text-zinc-600 text-xl">/</span>
+              <span id="kpi-units-count">1</span>
+            </p>
+            <p class="text-xs text-zinc-400 mt-1">Profissionais ativos / Unidades</p>
+          </div>
+        </div>
+
+        <!-- Avaliações Recentes e Próximas Reavaliações -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="history" class="w-5 h-5 text-yellow-400"></i>
+                <span>Avaliações Recentes</span>
+              </h3>
+            </div>
+            <div id="dash-recent-evals" class="space-y-3">
+              <p class="text-sm text-zinc-500">Nenhuma avaliação registrada ainda.</p>
+            </div>
+          </div>
+
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <div class="flex items-center justify-between mb-4">
+              <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <i data-lucide="calendar-clock" class="w-5 h-5 text-yellow-400"></i>
+                <span>Próximas Reavaliações (Ciclo 30 dias)</span>
+              </h3>
+            </div>
+            <div id="dash-upcoming-evals" class="space-y-3">
+              <p class="text-sm text-zinc-500">Nenhum aluno com reavaliação pendente.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 2: ALA MASCULINA / ALA FEMININA (ESTRUTURA SEPARADA POR SEXO)
+           ===================================================================== -->
+      <div id="view-ala" class="app-view hidden space-y-6 fade-in">
+        <!-- Cabeçalho da Ala -->
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2 mb-1">
+              <span id="ala-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-blue-500/20 text-blue-300">ALA MASCULINA</span>
+              <span id="ala-unit-tag" class="text-xs text-zinc-400">Unidade Matriz</span>
+            </div>
+            <h2 id="ala-title" class="text-2xl font-extrabold text-white">Gestão de Alunos e Avaliações</h2>
+            <p class="text-sm text-zinc-400">Cadastros, fichas antropométricas, histórico individual e evolução.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-show-new-student" class="btn-yellow text-sm">
+              <i data-lucide="user-plus" class="w-4 h-4"></i>
+              <span id="btn-new-student-label">Cadastrar Aluno</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Sub-abas da Ala: Lista de Alunos | Cadastro/Edição | Ficha Antropométrica | Histórico & Comparação -->
+        <div class="flex flex-wrap gap-2 border-b border-zinc-800 pb-3">
+          <button id="tab-students-list" class="ala-subtab px-4 py-2 rounded-xl text-sm font-bold bg-yellow-400 text-zinc-950">
+            1. Lista de Alunos
+          </button>
+          <button id="tab-student-form" class="ala-subtab px-4 py-2 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-300 hover:bg-zinc-800">
+            2. Cadastro / Editar
+          </button>
+          <button id="tab-evaluation-form" class="ala-subtab px-4 py-2 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-300 hover:bg-zinc-800">
+            3. Nova Avaliação Antropométrica
+          </button>
+          <button id="tab-student-history" class="ala-subtab px-4 py-2 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-300 hover:bg-zinc-800">
+            4. Histórico & Comparação
           </button>
         </div>
-      </header>
 
-      <main id="view-container" class="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto space-y-6 pb-20 lg:pb-8"></main>
-    </div>
-  </div>
+        <!-- SUB-ABA 1: LISTA DE ALUNOS DA ALA -->
+        <div id="panel-students-list" class="ala-panel space-y-4">
+          <div class="bg-zinc-900 border border-zinc-800 p-4 rounded-2xl flex flex-col sm:flex-row gap-3">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-zinc-400 absolute left-3.5 top-3.5"></i>
+              <input id="search-student-input" type="text" placeholder="Pesquisar por nome ou telefone..." class="dm-input pl-10" />
+            </div>
+          </div>
 
-  <!-- ========================================================================
-       ÁREA DE IMPRESSÃO A4 BRANCA (@media print)
-       ======================================================================== -->
-  <div id="print-area" class="hidden"></div>
-
-  <!-- ========================================================================
-       MODAL RÁPIDO DO GUIA ANATÔMICO
-       ======================================================================== -->
-  <div id="anatomy-quick-modal" class="hidden fixed inset-0 z-[9980] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
-    <div class="bg-brand-surface border border-brand-border rounded-3xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="p-4 border-b border-brand-border flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <span class="w-8 h-8 rounded-lg bg-brand-yellow text-black flex items-center justify-center font-bold">
-            <i class="fa-solid fa-person-rays"></i>
-          </span>
-          <h3 class="font-bold text-base text-white">Guia Rápido Anatômico — Dolphin Med's</h3>
+          <div id="students-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            <!-- Cards gerados via JS -->
+          </div>
         </div>
-        <button onclick="closeAnatomyModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <div id="anatomy-quick-body" class="p-4 sm:p-6 overflow-y-auto"></div>
-    </div>
-  </div>
 
-  <!-- ========================================================================
-       MODAL DE REGRAS PERMANENTES DO FIRESTORE
-       ======================================================================== -->
-  <div id="rules-modal" class="hidden fixed inset-0 z-[9985] bg-black/85 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5">
-    <div class="bg-brand-surface border border-brand-border rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden shadow-2xl">
-      <div class="p-4 sm:p-5 border-b border-brand-border flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <i class="fa-solid fa-shield-halved text-brand-yellow text-xl"></i>
-          <h3 class="font-extrabold text-base sm:text-lg text-white">Regras Permanentes do Firestore (dolphin-med-s)</h3>
+        <!-- SUB-ABA 2: FORMULÁRIO DE CADASTRO / EDIÇÃO DE ALUNO -->
+        <div id="panel-student-form" class="ala-panel hidden">
+          <form id="student-form" class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl max-w-2xl space-y-4">
+            <input type="hidden" id="student-id" />
+            <h3 id="student-form-title" class="text-lg font-bold text-white border-b border-zinc-800 pb-3">Cadastrar Novo Aluno</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Nome Completo *</label>
+                <input id="student-name" type="text" required placeholder="Ex: Carlos Eduardo Silva" class="dm-input" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Sexo (Ala Vinculada) *</label>
+                <input id="student-sex-display" type="text" readonly class="dm-input bg-zinc-950 text-yellow-400 font-bold cursor-not-allowed" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Data de Nascimento *</label>
+                <input id="student-dob" type="date" required class="dm-input" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Telefone / WhatsApp *</label>
+                <input id="student-phone" type="tel" required placeholder="(84) 99999-9999" class="dm-input" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Unidade *</label>
+                <select id="student-unit" required class="dm-input"></select>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-zinc-800">
+              <button type="button" id="btn-cancel-student" class="btn-dark">Cancelar</button>
+              <button type="submit" class="btn-yellow">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Salvar Cadastro</span>
+              </button>
+            </div>
+          </form>
         </div>
-        <button onclick="closeRulesModal()" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
+
+        <!-- SUB-ABA 3: FICHA ANTROPOMÉTRICA PROFISSIONAL -->
+        <div id="panel-evaluation-form" class="ala-panel hidden">
+          <form id="evaluation-form" class="space-y-6">
+            <!-- Bloco 1: Identificação do Aluno e Avaliação -->
+            <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <h3 class="text-base font-extrabold uppercase tracking-wider text-yellow-400 mb-4 flex items-center gap-2">
+                <i data-lucide="user" class="w-4 h-4"></i>
+                <span>1. Dados Gerais da Avaliação</span>
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Selecionar Aluno(a) *</label>
+                  <select id="eval-student-select" required class="dm-input"></select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Data da Avaliação *</label>
+                  <input id="eval-date" type="date" required class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Idade Calculada</label>
+                  <input id="eval-age-display" type="text" readonly placeholder="-- anos" class="dm-input bg-zinc-950 text-zinc-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Profissional Responsável</label>
+                  <input id="eval-pro-display" type="text" readonly class="dm-input bg-zinc-950 text-zinc-300" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Unidade</label>
+                  <input id="eval-unit-display" type="text" readonly class="dm-input bg-zinc-950 text-zinc-300" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Bloco 2: Peso, Altura e Cálculo Automático de IMC -->
+            <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <h3 class="text-base font-extrabold uppercase tracking-wider text-yellow-400 mb-4 flex items-center gap-2">
+                <i data-lucide="scale" class="w-4 h-4"></i>
+                <span>2. Peso, Altura e Índice de Massa Corporal (IMC)</span>
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Peso Corporal (kg) *</label>
+                  <input id="eval-weight" type="number" step="0.1" min="20" max="350" required placeholder="Ex: 80.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Altura (cm) *</label>
+                  <input id="eval-height" type="number" step="0.5" min="100" max="250" required placeholder="Ex: 175" class="dm-input" />
+                </div>
+                <div class="bg-zinc-950 border border-yellow-400/40 rounded-xl p-3.5 flex items-center justify-between">
+                  <div>
+                    <span class="block text-[11px] font-bold uppercase text-zinc-400">IMC Automático</span>
+                    <span id="live-bmi-value" class="text-2xl font-black text-yellow-400">--</span>
+                  </div>
+                  <span id="live-bmi-class" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300">Aguardando</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Bloco 3: Circunferências Corporais (cm) -->
+            <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                <h3 class="text-base font-extrabold uppercase tracking-wider text-yellow-400 flex items-center gap-2">
+                  <i data-lucide="ruler" class="w-4 h-4"></i>
+                  <span>3. Circunferências Corporais (cm)</span>
+                </h3>
+                <button type="button" onclick="navigateTo('guia-anatomico')" class="text-xs text-yellow-400 hover:underline flex items-center gap-1">
+                  <i data-lucide="help-circle" class="w-3.5 h-3.5"></i>
+                  <span>Dúvidas? Abrir Guia Visual Anatômico</span>
+                </button>
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Pescoço (cm) <span class="text-yellow-400">*</span></label>
+                  <input id="m-neck" type="number" step="0.1" placeholder="Ex: 38.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Tórax (cm)</label>
+                  <input id="m-chest" type="number" step="0.1" placeholder="Ex: 98.0" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Cintura (cm) <span class="text-yellow-400">*</span></label>
+                  <input id="m-waist" type="number" step="0.1" placeholder="Ex: 82.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Abdômen (cm) <span class="text-yellow-400">*</span></label>
+                  <input id="m-abdomen" type="number" step="0.1" placeholder="Ex: 86.0" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Quadril (cm) <span class="text-yellow-400">*</span></label>
+                  <input id="m-hip" type="number" step="0.1" placeholder="Ex: 96.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Braço Direito (cm)</label>
+                  <input id="m-arm-r" type="number" step="0.1" placeholder="Ex: 34.0" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Braço Esquerdo (cm)</label>
+                  <input id="m-arm-l" type="number" step="0.1" placeholder="Ex: 33.8" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Coxa Direita (cm)</label>
+                  <input id="m-thigh-r" type="number" step="0.1" placeholder="Ex: 56.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Coxa Esquerda (cm)</label>
+                  <input id="m-thigh-l" type="number" step="0.1" placeholder="Ex: 56.2" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Panturrilha Direita (cm)</label>
+                  <input id="m-calf-r" type="number" step="0.1" placeholder="Ex: 37.5" class="dm-input" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-zinc-300 mb-1">Panturrilha Esquerda (cm)</label>
+                  <input id="m-calf-l" type="number" step="0.1" placeholder="Ex: 37.4" class="dm-input" />
+                </div>
+              </div>
+              <p class="text-[11px] text-zinc-400 mt-3">* Pescoço, Abdômen (Homens) e Cintura/Quadril/Pescoço (Mulheres) são utilizados no cálculo da Marinha Americana (US Navy).</p>
+            </div>
+
+            <!-- Bloco 4: Composição Corporal & Percentual de Gordura -->
+            <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <h3 class="text-base font-extrabold uppercase tracking-wider text-yellow-400 mb-4 flex items-center gap-2">
+                <i data-lucide="percent" class="w-4 h-4"></i>
+                <span>4. Composição Corporal (% de Gordura)</span>
+              </h3>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Protocolo / Método de Avaliação</label>
+                  <select id="bf-method" class="dm-input">
+                    <option value="us_navy">Método da Marinha Americana (US Navy - Circunferências)</option>
+                    <option value="pollock_3">Adipômetro - Protocolo Jackson & Pollock (3 Dobras)</option>
+                    <option value="manual">Registro Manual Externo (Bioimpedância / DEXA)</option>
+                    <option value="none">Não avaliar percentual de gordura nesta sessão</option>
+                  </select>
+                </div>
+
+                <div class="bg-zinc-950 border border-yellow-400/40 rounded-xl p-3.5 flex items-center justify-between">
+                  <div>
+                    <span class="block text-[11px] font-bold uppercase text-zinc-400">% Gordura Calculado</span>
+                    <span id="live-bf-value" class="text-2xl font-black text-yellow-400">--</span>
+                  </div>
+                  <span id="live-bf-method-badge" class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-300">US Navy</span>
+                </div>
+              </div>
+
+              <!-- Explicação dinâmica do método US Navy -->
+              <div id="bf-us-navy-info" class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-4 text-xs text-zinc-300 space-y-1">
+                <p class="font-bold text-yellow-400">Fórmula Oficial da Marinha Americana (Hodgdon & Beckett):</p>
+                <p id="us-navy-formula-desc">Para Homens: utiliza Altura (cm), Abdômen (cm) e Pescoço (cm) já preenchidos acima.</p>
+              </div>
+
+              <!-- Campos de Dobras Cutâneas (Jackson & Pollock 3 Dobras) -->
+              <div id="bf-pollock-fields" class="hidden grid-cols-1 sm:grid-cols-3 gap-4 mt-4 pt-4 border-t border-zinc-800">
+                <div>
+                  <label id="fold-1-label" class="block text-xs font-bold text-zinc-300 mb-1">Dobra Peitoral (mm)</label>
+                  <input id="fold-1" type="number" step="0.1" placeholder="Ex: 12.0" class="dm-input" />
+                </div>
+                <div>
+                  <label id="fold-2-label" class="block text-xs font-bold text-zinc-300 mb-1">Dobra Abdominal (mm)</label>
+                  <input id="fold-2" type="number" step="0.1" placeholder="Ex: 18.5" class="dm-input" />
+                </div>
+                <div>
+                  <label id="fold-3-label" class="block text-xs font-bold text-zinc-300 mb-1">Dobra Coxa (mm)</label>
+                  <input id="fold-3" type="number" step="0.1" placeholder="Ex: 15.0" class="dm-input" />
+                </div>
+              </div>
+
+              <!-- Campo Manual -->
+              <div id="bf-manual-fields" class="hidden mt-4 pt-4 border-t border-zinc-800 max-w-xs">
+                <label class="block text-xs font-bold text-zinc-300 mb-1">Percentual Obtido (%) *</label>
+                <input id="bf-manual-input" type="number" step="0.1" min="2" max="70" placeholder="Ex: 16.4" class="dm-input" />
+              </div>
+            </div>
+
+            <!-- Bloco 5: Observações Clínicas/Técnicas -->
+            <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-2">Observações do Avaliador (Opcional)</label>
+              <textarea id="eval-notes" rows="3" placeholder="Ex: Aluno em jejum de 3 horas, postura adequada, objetivo de hipertrofia..." class="dm-input"></textarea>
+            </div>
+
+            <!-- Botão Destacado FINALIZAR AVALIAÇÃO -->
+            <div class="flex flex-col sm:flex-row justify-end gap-3">
+              <button type="submit" class="btn-yellow text-base py-3.5 px-8 shadow-lg shadow-yellow-400/20">
+                <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                <span>FINALIZAR AVALIAÇÃO</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- SUB-ABA 4: HISTÓRICO INDIVIDUAL & COMPARAÇÃO DE RESULTADOS -->
+        <div id="panel-student-history" class="ala-panel hidden space-y-6">
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex-1 max-w-md">
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Consultar Histórico do Aluno(a)</label>
+              <select id="history-student-select" class="dm-input"></select>
+            </div>
+            <div id="history-actions-bar" class="hidden flex flex-wrap gap-2">
+              <button id="btn-print-selected-eval" class="btn-yellow text-sm">
+                <i data-lucide="printer" class="w-4 h-4"></i>
+                <span>IMPRIMIR FICHA (A4)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Lista de Avaliações do Aluno -->
+          <div id="student-evals-timeline" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+          <!-- Detalhes da Ficha Selecionada + Comparação com Avaliação Anterior -->
+          <div id="selected-eval-detail" class="hidden space-y-6">
+            <!-- Comparativo Anterior vs Atual -->
+            <div id="comparison-card" class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+              <h3 class="text-lg font-extrabold text-white mb-1 flex items-center gap-2">
+                <i data-lucide="git-compare" class="w-5 h-5 text-yellow-400"></i>
+                <span>Comparação de Resultados (Anterior vs. Atual)</span>
+              </h3>
+              <p id="comparison-subtitle" class="text-xs text-zinc-400 mb-4"></p>
+
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-sm">
+                  <thead>
+                    <tr class="border-b border-zinc-800 text-zinc-400 text-xs uppercase">
+                      <th class="py-2.5 px-3">Medida / Indicador</th>
+                      <th class="py-2.5 px-3">Anterior</th>
+                      <th class="py-2.5 px-3">Atual</th>
+                      <th class="py-2.5 px-3">Variação</th>
+                      <th class="py-2.5 px-3">Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="comparison-table-body" class="divide-y divide-zinc-800/70"></tbody>
+                </table>
+              </div>
+
+              <!-- Gráfico de Evolução -->
+              <div class="mt-6 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                <h4 class="text-xs font-bold uppercase text-zinc-400 mb-3">Gráfico de Evolução (Peso, IMC e % Gordura)</h4>
+                <div class="h-64 w-full">
+                  <canvas id="evolution-chart"></canvas>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
-      <div class="p-4 sm:p-6 overflow-y-auto space-y-4 text-xs sm:text-sm text-zinc-300">
-        <p>
-          Cole estas regras em <strong class="text-white">Firebase Console &gt; Firestore Database &gt; Regras</strong> e clique em <strong class="text-brand-yellow">Publicar</strong>. Elas são permanentes (sem prazo de 30 dias) e protegem os dados por autenticação Google, status ativo e ala autorizada.
-        </p>
-        <div class="relative">
-          <button onclick="copyRulesText()" class="absolute top-2.5 right-2.5 px-3 py-1.5 rounded-lg bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-xs">
-            <i class="fa-solid fa-copy"></i> Copiar Rules
-          </button>
-          <pre id="rules-pre-code" class="bg-black border border-zinc-800 rounded-xl p-4 pt-11 text-[11px] font-mono text-emerald-300 overflow-x-auto">rules_version = '2';
+
+      <!-- =====================================================================
+           VIEW 3: GUIA VISUAL ANATÔMICO (APRENDIZAGEM INTERATIVA)
+           ===================================================================== -->
+      <div id="view-guia-anatomico" class="app-view hidden space-y-6 fade-in">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Capacitação Técnica</span>
+            <h2 class="text-2xl font-extrabold text-white">Guia Visual Anatômico de Medição</h2>
+            <p class="text-sm text-zinc-400">Clique nos pontos marcados no modelo anatômico para visualizar o posicionamento exato da fita métrica.</p>
+          </div>
+          <div class="flex bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+            <button id="guide-sex-m" class="px-4 py-2 rounded-lg text-xs font-bold bg-yellow-400 text-zinc-950 transition">Modelo Masculino</button>
+            <button id="guide-sex-f" class="px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition">Modelo Feminino</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Coluna Esquerda: Ilustração Anatômica Interativa SVG -->
+          <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col items-center justify-center">
+            <p class="text-xs text-zinc-400 mb-3">Toque ou clique nos pontos amarelos no corpo:</p>
+            <svg id="anatomy-svg" viewBox="0 0 260 520" class="w-full max-w-[260px] h-auto select-none">
+              <!-- Silhueta Anatômica Didática -->
+              <defs>
+                <linearGradient id="bodyGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#3F3F46" />
+                  <stop offset="100%" stop-color="#27272A" />
+                </linearGradient>
+              </defs>
+              <!-- Cabeça e Pescoço -->
+              <circle cx="130" cy="42" r="24" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <rect x="118" y="64" width="24" height="22" rx="6" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <!-- Tronco (adapta largura do quadril via JS para M/F) -->
+              <path id="svg-torso-path" d="M 85 88 L 175 88 L 166 185 L 172 255 L 88 255 L 94 185 Z" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <!-- Braços -->
+              <path d="M 85 90 L 54 175 L 44 250 L 62 254 L 74 182 L 90 120 Z" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <path d="M 175 90 L 206 175 L 216 250 L 198 254 L 186 182 L 170 120 Z" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <!-- Pernas -->
+              <path d="M 90 255 L 86 375 L 92 490 L 114 490 L 122 375 L 126 265 Z" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+              <path d="M 170 255 L 174 375 L 168 490 L 146 490 L 138 375 L 134 265 Z" fill="url(#bodyGrad)" stroke="#52525B" stroke-width="2" />
+
+              <!-- Linhas Tracejadas Indicativas da Fita Métrica -->
+              <line id="tape-line-neck" x1="114" y1="76" x2="146" y2="76" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-chest" x1="90" y1="128" x2="170" y2="128" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-waist" x1="94" y1="175" x2="166" y2="175" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-abdomen" x1="91" y1="205" x2="169" y2="205" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-hip" x1="86" y1="242" x2="174" y2="242" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-arm" x1="56" y1="145" x2="80" y2="152" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-thigh" x1="88" y1="310" x2="124" y2="310" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+              <line id="tape-line-calf" x1="88" y1="415" x2="118" y2="415" stroke="#FACC15" stroke-width="2.5" stroke-dasharray="4 2" />
+
+              <!-- Hotspots Clicáveis -->
+              <g class="anatomy-hotspot active" data-part="neck" transform="translate(130, 76)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="chest" transform="translate(130, 128)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="waist" transform="translate(130, 175)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="abdomen" transform="translate(130, 205)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="hip" transform="translate(130, 242)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="arm" transform="translate(68, 148)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="thigh" transform="translate(106, 310)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+              <g class="anatomy-hotspot" data-part="calf" transform="translate(103, 415)">
+                <circle r="7" fill="#FACC15" stroke="#09090B" stroke-width="2" />
+              </g>
+            </svg>
+
+            <!-- Botões rápidos das regiões -->
+            <div class="flex flex-wrap justify-center gap-1.5 mt-4">
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-yellow-400 text-zinc-950" data-part="neck">Pescoço</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="chest">Tórax</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="waist">Cintura</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="abdomen">Abdômen</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="hip">Quadril</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="arm">Braços</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="thigh">Coxas</button>
+              <button class="guide-pill px-2.5 py-1 rounded-lg text-xs font-bold bg-zinc-800 text-zinc-300" data-part="calf">Panturrilhas</button>
+            </div>
+          </div>
+
+          <!-- Coluna Direita: Explicação Técnica Detalhada -->
+          <div class="lg:col-span-7 bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div class="space-y-5">
+              <div class="border-b border-zinc-800 pb-4">
+                <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Ponto Anatômico Selecionado</span>
+                <h3 id="guide-part-title" class="text-2xl font-extrabold text-white mt-1">Circunferência do Pescoço</h3>
+              </div>
+
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                <h4 class="text-xs font-bold uppercase text-yellow-400 mb-1 flex items-center gap-1.5">
+                  <i data-lucide="map-pin" class="w-4 h-4"></i>
+                  <span>Local Exato da Fita Métrica</span>
+                </h4>
+                <p id="guide-part-location" class="text-sm text-zinc-200 leading-relaxed"></p>
+              </div>
+
+              <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                <h4 class="text-xs font-bold uppercase text-emerald-400 mb-1 flex items-center gap-1.5">
+                  <i data-lucide="check-square" class="w-4 h-4"></i>
+                  <span>Como Realizar a Medição</span>
+                </h4>
+                <p id="guide-part-howto" class="text-sm text-zinc-200 leading-relaxed"></p>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                  <h4 class="text-xs font-bold uppercase text-blue-400 mb-1 flex items-center gap-1.5">
+                    <i data-lucide="user-check" class="w-4 h-4"></i>
+                    <span>Postura do Aluno</span>
+                  </h4>
+                  <p id="guide-part-posture" class="text-xs text-zinc-300 leading-relaxed"></p>
+                </div>
+
+                <div class="bg-zinc-950 border border-red-500/30 rounded-xl p-4">
+                  <h4 class="text-xs font-bold uppercase text-red-400 mb-1 flex items-center gap-1.5">
+                    <i data-lucide="alert-octagon" class="w-4 h-4"></i>
+                    <span>Cuidados para Evitar Erros</span>
+                  </h4>
+                  <p id="guide-part-errors" class="text-xs text-zinc-300 leading-relaxed"></p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-6 pt-4 border-t border-zinc-800 flex items-center justify-between text-xs text-zinc-400">
+              <span>Padrão Internacional ISAK / Marinha Americana</span>
+              <span class="text-yellow-400 font-semibold">Precisão: 0,1 cm</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 4: GERENCIAR PROFISSIONAIS (EXCLUSIVO ADMINISTRADOR PRINCIPAL)
+           ===================================================================== -->
+      <div id="view-profissionais" class="app-view hidden space-y-6 fade-in">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+          <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Controle de Acesso</span>
+          <h2 class="text-2xl font-extrabold text-white">Gerenciar Profissionais</h2>
+          <p class="text-sm text-zinc-400">Autorize os e-mails Google dos avaliadores e defina suas alas e unidades permitidas.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <!-- Formulário de Cadastro de Profissional -->
+          <form id="pro-form" class="lg:col-span-5 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4 h-fit">
+            <input type="hidden" id="pro-id" />
+            <h3 id="pro-form-title" class="text-base font-bold text-white border-b border-zinc-800 pb-3">Autorizar Novo Profissional</h3>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nome Completo *</label>
+              <input id="pro-name" type="text" required placeholder="Ex: Dra. Mariana Costa" class="dm-input" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">E-mail Google Autorizado *</label>
+              <input id="pro-email" type="email" required placeholder="avaliador@gmail.com" class="dm-input" />
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Telefone</label>
+                <input id="pro-phone" type="tel" placeholder="(84) 98888-7777" class="dm-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Função / Cargo</label>
+                <input id="pro-role-title" type="text" placeholder="Ex: Avaliador Físico" class="dm-input" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Ala Autorizada *</label>
+                <select id="pro-wing" required class="dm-input">
+                  <option value="ambas">Ambas (Masculina e Feminina)</option>
+                  <option value="masculina">Somente Ala Masculina</option>
+                  <option value="feminina">Somente Ala Feminina</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Unidade Autorizada *</label>
+                <select id="pro-unit" required class="dm-input"></select>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Status de Acesso *</label>
+              <select id="pro-status" required class="dm-input">
+                <option value="ativo">Ativo (Acesso Liberado)</option>
+                <option value="inativo">Inativo (Acesso Bloqueado)</option>
+              </select>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+              <button type="button" id="btn-cancel-pro" class="btn-dark text-xs">Limpar</button>
+              <button type="submit" class="btn-yellow text-xs">
+                <i data-lucide="user-check" class="w-4 h-4"></i>
+                <span>Salvar Profissional</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Lista de Profissionais -->
+          <div class="lg:col-span-7 space-y-3" id="pros-list"></div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 5: UNIDADES DA ACADEMIA (MULTI-UNIDADES)
+           ===================================================================== -->
+      <div id="view-unidades" class="app-view hidden space-y-6 fade-in">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+          <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Expansão & Filiais</span>
+          <h2 class="text-2xl font-extrabold text-white">Cadastro de Unidades</h2>
+          <p class="text-sm text-zinc-400">Gerencie múltiplas unidades da academia com dados e relatórios separados.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form id="unit-form" class="lg:col-span-5 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4 h-fit">
+            <input type="hidden" id="unit-id" />
+            <h3 class="text-base font-bold text-white border-b border-zinc-800 pb-3">Cadastrar / Editar Unidade</h3>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nome da Unidade *</label>
+              <input id="unit-name" type="text" required placeholder="Ex: Unidade Ponta Negra" class="dm-input" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Endereço Completo *</label>
+              <input id="unit-address" type="text" required placeholder="Av. Engenheiro Roberto Freire, 1200" class="dm-input" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Cidade *</label>
+                <input id="unit-city" type="text" required placeholder="Natal" class="dm-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Estado (UF) *</label>
+                <input id="unit-state" type="text" maxlength="2" required placeholder="RN" class="dm-input uppercase" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Telefone da Unidade *</label>
+              <input id="unit-phone" type="tel" required placeholder="(84) 3200-0000" class="dm-input" />
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-zinc-800">
+              <button type="submit" class="btn-yellow text-xs">
+                <i data-lucide="building-2" class="w-4 h-4"></i>
+                <span>Salvar Unidade</span>
+              </button>
+            </div>
+          </form>
+
+          <div class="lg:col-span-7 space-y-3" id="units-list"></div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 6: CONFIGURAÇÕES DA ACADEMIA & BACKUP
+           ===================================================================== -->
+      <div id="view-configuracoes" class="app-view hidden space-y-6 fade-in">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+          <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Identidade Institucional & Dados</span>
+          <h2 class="text-2xl font-extrabold text-white">Configurações da Academia e Backup</h2>
+          <p class="text-sm text-zinc-400">Estes dados aparecem no cabeçalho das fichas antropométricas impressas em PDF.</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <form id="gym-settings-form" class="lg:col-span-7 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4">
+            <h3 class="text-base font-bold text-white border-b border-zinc-800 pb-3">Dados da Matriz / Marca</h3>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nome da Academia *</label>
+                <input id="cfg-gym-name" type="text" required placeholder="Dolphin Med's Academia" class="dm-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nome da Unidade Principal *</label>
+                <input id="cfg-unit-name" type="text" required placeholder="Unidade Matriz" class="dm-input" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">URL do Logotipo (Opcional)</label>
+                <input id="cfg-logo-url" type="url" placeholder="https://exemplo.com/logo.png" class="dm-input" />
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Endereço Completo *</label>
+                <input id="cfg-address" type="text" required placeholder="Rua Principal, 500 - Centro" class="dm-input" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Cidade *</label>
+                <input id="cfg-city" type="text" required placeholder="Tibau do Sul" class="dm-input" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Estado (UF) *</label>
+                  <input id="cfg-state" type="text" maxlength="2" required placeholder="RN" class="dm-input uppercase" />
+                </div>
+                <div>
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">País *</label>
+                  <input id="cfg-country" type="text" required value="Brasil" class="dm-input" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Telefone Institucional *</label>
+                <input id="cfg-phone" type="tel" required placeholder="(84) 99999-0000" class="dm-input" />
+              </div>
+            </div>
+
+            <div class="pt-4 border-t border-zinc-800 flex justify-end">
+              <button type="submit" class="btn-yellow">
+                <i data-lucide="save" class="w-4 h-4"></i>
+                <span>Salvar Configurações</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Painel de Backup, Exportação e Restauração -->
+          <div class="lg:col-span-5 bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4 h-fit">
+            <h3 class="text-base font-bold text-white border-b border-zinc-800 pb-3 flex items-center gap-2">
+              <i data-lucide="database-backup" class="w-5 h-5 text-yellow-400"></i>
+              <span>Backup & Recuperação de Dados</span>
+            </h3>
+            <p class="text-xs text-zinc-400 leading-relaxed">
+              Exporte uma cópia completa (JSON) de todas as unidades, profissionais, alunos e avaliações armazenados na nuvem ou restaure um backup anterior.
+            </p>
+
+            <button id="btn-export-backup" class="btn-yellow w-full text-sm">
+              <i data-lucide="download" class="w-4 h-4"></i>
+              <span>Exportar Backup Completo (.JSON)</span>
+            </button>
+
+            <div class="pt-3 border-t border-zinc-800">
+              <label class="block text-xs font-bold uppercase text-zinc-400 mb-2">Importar / Restaurar Backup (.JSON)</label>
+              <input id="input-import-backup" type="file" accept=".json" class="dm-input text-xs" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =====================================================================
+           VIEW 7: GUIA DE SEGURANÇA E REGRAS FIREBASE (DOCUMENTAÇÃO TÉCNICA)
+           ===================================================================== -->
+      <div id="view-firebase-docs" class="app-view hidden space-y-6 fade-in">
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl">
+          <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Infraestrutura & Segurança</span>
+          <h2 class="text-2xl font-extrabold text-white">Configuração Firebase & Regras de Segurança</h2>
+          <p class="text-sm text-zinc-400">Instruções para ativar o Login Google, domínios autorizados e regras de proteção no Cloud Firestore.</p>
+        </div>
+
+        <div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl space-y-4 text-sm text-zinc-300">
+          <h3 class="font-bold text-yellow-400 text-base">1. Como configurar no Console do Firebase (dolphin-med-s)</h3>
+          <ol class="list-decimal list-inside space-y-2 text-xs sm:text-sm">
+            <li>Acesse <strong>console.firebase.google.com</strong> e abra o projeto <code>dolphin-med-s</code>.</li>
+            <li>Vá em <strong>Authentication &gt; Sign-in method</strong> e ative o provedor <strong>Google</strong>.</li>
+            <li>Em <strong>Authentication &gt; Settings &gt; Authorized domains</strong>, adicione o domínio onde este arquivo HTML está hospedado (ex: <code>localhost</code> ou seu domínio próprio).</li>
+            <li>Vá em <strong>Firestore Database</strong>, crie o banco em modo de produção e cole as regras abaixo na aba <strong>Regras (Rules)</strong>.</li>
+          </ol>
+
+          <h3 class="font-bold text-yellow-400 text-base pt-3">2. Regras de Segurança do Cloud Firestore (Copiar e Colar)</h3>
+          <pre class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-xs text-emerald-300 overflow-x-auto leading-relaxed">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
+    // Verifica se o usuário está autenticado via Google
     function isSignedIn() {
-      return request.auth != null &amp;&amp; request.auth.token.email != null;
+      return request.auth != null;
     }
 
-    function emailKey() {
-      return request.auth.token.email.lower();
+    // Verifica se o e-mail está cadastrado como profissional ativo ou é o administrador inicial
+    function isAuthorizedPro() {
+      return isSignedIn() &amp;&amp; (
+        exists(/databases/$(database)/documents/dolphin_meds_pros/$(request.auth.token.email))
+        || !exists(/databases/$(database)/documents/dolphin_meds_meta/owner)
+        || get(/databases/$(database)/documents/dolphin_meds_meta/owner).data.email == request.auth.token.email
+      );
     }
 
-    function profPath() {
-      return /databases/$(database)/documents/professionals/$(emailKey());
-    }
-
-    function isActiveProfessional() {
-      return isSignedIn()
-        &amp;&amp; exists(profPath())
-        &amp;&amp; get(profPath()).data.status == 'ativo';
-    }
-
-    function isAdmin() {
-      return isActiveProfessional()
-        &amp;&amp; get(profPath()).data.role == 'admin';
-    }
-
-    function hasWingAccess(wing) {
-      return isAdmin()
-        || (isActiveProfessional()
-            &amp;&amp; (get(profPath()).data.wing == 'ambas'
-                || get(profPath()).data.wing == wing));
-    }
-
-    match /professionals/{docId} {
+    match /dolphin_meds_meta/{docId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() &amp;&amp; docId == emailKey();
-      allow update, delete: if isAdmin();
+      allow write: if isSignedIn();
     }
 
-    match /settings/{docId} {
-      allow read: if isActiveProfessional();
-      allow write: if isAdmin();
+    match /dolphin_meds_pros/{email} {
+      allow read: if isSignedIn();
+      allow write: if isAuthorizedPro();
     }
 
-    match /units/{unitId} {
-      allow read: if isActiveProfessional();
-      allow write: if isAdmin();
+    match /dolphin_meds_units/{unitId} {
+      allow read, write: if isAuthorizedPro();
     }
 
-    match /students/{studentId} {
-      allow read: if isActiveProfessional() &amp;&amp; hasWingAccess(resource.data.wing);
-      allow create: if isActiveProfessional() &amp;&amp; hasWingAccess(request.resource.data.wing);
-      allow update, delete: if isActiveProfessional() &amp;&amp; hasWingAccess(resource.data.wing);
+    match /dolphin_meds_students/{studentId} {
+      allow read, write: if isAuthorizedPro();
     }
 
-    match /assessments/{assessmentId} {
-      allow read: if isActiveProfessional() &amp;&amp; hasWingAccess(resource.data.wing);
-      allow create: if isActiveProfessional() &amp;&amp; hasWingAccess(request.resource.data.wing);
-      allow update, delete: if isActiveProfessional() &amp;&amp; hasWingAccess(resource.data.wing);
+    match /dolphin_meds_evaluations/{evalId} {
+      allow read, write: if isAuthorizedPro();
     }
   }
 }</pre>
         </div>
       </div>
-    </div>
+
+    </main>
   </div>
 
-  <!-- ========================================================================
-       SCRIPT COMPLETO DA PLATAFORMA DOLPHIN MED'S
-       ======================================================================== -->
-  <script>
-    /* ========================================================================
-       1. CONFIGURAÇÃO OFICIAL FIREBASE — PROJETO DOLPHIN MED'S
-       ======================================================================== */
-    // npm install firebase
-    // import { initializeApp } from "firebase/app";
-    // TODO: Add SDKs for Firebase products that you want to use
-    // https://firebase.google.com/docs/web/setup#available-libraries
+  <!-- =========================================================================
+       ÁREA EXCLUSIVA PARA IMPRESSÃO A4 BRANCA (OCULTA NA TELA, VISÍVEL NO PRINT)
+       ========================================================================= -->
+  <div id="print-area"></div>
 
-    // Your web app's Firebase configuration
+  <!-- =========================================================================
+       FIREBASE SDK + LÓGICA COMPLETA DA PLATAFORMA DOLPHIN MED'S
+       ========================================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      setDoc,
+      addDoc,
+      updateDoc,
+      deleteDoc,
+      collection,
+      onSnapshot
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // Configuração Oficial do Projeto Dolphin Med's fornecida
     const firebaseConfig = {
       apiKey: "AIzaSyBq3x-XDb1P27M_ag9Uuer5CC5xUCyDi5k",
       authDomain: "dolphin-med-s.firebaseapp.com",
@@ -619,2599 +1365,1628 @@ service cloud.firestore {
       appId: "1:1097186333453:web:2a34659e2265fa6ad51644"
     };
 
-    const BACKUP_SNAPSHOT_KEY = 'dolphin_meds_recovery_snapshot_v1';
+    // Inicializa Firebase
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const googleProvider = new GoogleAuthProvider();
+    googleProvider.setCustomParameters({ prompt: "select_account" });
 
-    const APP_STATE = {
-      auth: null,
-      db: null,
+    // =========================================================================
+    // ESTADO GLOBAL DA APLICAÇÃO
+    // =========================================================================
+    const state = {
       user: null,
-      profile: null,
-      activeUnit: 'ALL',
-      route: 'dashboard',
-      settings: {
-        academyName: "Dolphin Med's",
-        unitName: "Unidade Principal",
-        logoDataUrl: '',
-        country: 'Brasil'
+      profile: null, // { name, email, role: 'admin'|'pro', wing: 'ambas'|'masculina'|'feminina', unitId, status }
+      activeUnitId: "matriz",
+      currentAla: "Masculino", // 'Masculino' | 'Feminino'
+      gymConfig: {
+        gymName: "Dolphin Med's Academia",
+        unitName: "Unidade Matriz",
+        logoUrl: "",
+        address: "Endereço não configurado",
+        city: "Tibau do Sul",
+        state: "RN",
+        country: "Brasil",
+        phone: "(84) 0000-0000"
       },
       units: [],
-      professionals: [],
+      pros: [],
       students: [],
-      assessments: [],
-      anatomySex: 'M',
-      anatomyRegion: 'abdomen',
-      selectedEvalStudentId: null,
-      selectedHistoryStudentId: null,
-      charts: {}
+      evaluations: [],
+      selectedEvalId: null,
+      chartInstance: null,
+      unsubscribers: []
     };
 
-    /* ========================================================================
-       2. GUIA VISUAL ANATÔMICO (MASCULINO E FEMININO)
-       ======================================================================== */
-    const ANATOMY_REGIONS = {
-      neck: {
-        id: 'neck',
-        name: 'Pescoço',
-        tag: 'Marinha Americana (US Navy) — Homens e Mulheres',
-        placement: 'Posicione a fita logo abaixo da proeminência laríngea (pomo de Adão nos homens) ou no terço médio cervical, mantendo plano horizontal sem inclinar.',
-        posture: 'Em pé, postura ereta e natural, olhar voltado para frente, ombros relaxados e braços soltos ao longo do corpo.',
-        howToMeasure: [
-          'Envolva o pescoço com a fita métrica logo abaixo da laringe.',
-          'Garanta que a fita não suba na parte posterior da nuca.',
-          'Efetue a leitura em centímetros com casa decimal (ex: 38,5 cm).'
-        ],
-        avoidErrors: [
-          'Evite projetar o queixo para frente ou contrair o pescoço.',
-          'Não comprima excessivamente a pele.'
-        ],
-        posM: { x: 150, y: 84, x1: 134, x2: 166 },
-        posF: { x: 150, y: 82, x1: 137, x2: 163 }
-      },
-      chest: {
-        id: 'chest',
-        name: 'Tórax',
-        tag: 'Perimetria Torácica',
-        placement: 'Nos homens, sobre a linha mamilar. Nas mulheres, na altura axilar superior, logo acima do tecido mamário.',
-        posture: 'Em pé, pés afastados na largura dos ombros, braços relaxados ao lado do tronco.',
-        howToMeasure: [
-          'Passe a fita horizontalmente ao redor do tórax.',
-          'Peça respiração tranquila e faça a leitura ao final de uma expiração normal.',
-          'Registre o valor em centímetros (ex: 98,0 cm).'
-        ],
-        avoidErrors: [
-          'Não pedir inspiração profunda ou expansão forçada do tórax.',
-          'Verifique se a fita está nivelada nas costas.'
-        ],
-        posM: { x: 150, y: 128, x1: 112, x2: 188 },
-        posF: { x: 150, y: 124, x1: 118, x2: 182 }
-      },
-      waist: {
-        id: 'waist',
-        name: 'Cintura',
-        tag: 'Marinha Americana (US Navy) — Mulheres',
-        placement: 'Na menor circunferência do tronco, entre a última costela e a crista ilíaca (geralmente acima do umbigo).',
-        posture: 'Em pé, abdômen relaxado, respiração normal.',
-        howToMeasure: [
-          'Identifique o ponto mais estreito lateralmente ao tronco.',
-          'Mantenha a fita paralela ao solo sem apertar.',
-          'Realize a leitura após expiração normal (ex: 72,5 cm).'
-        ],
-        avoidErrors: [
-          'Não confundir cintura (menor perímetro) com abdômen (linha do umbigo).',
-          'Não solicitar que o avaliado "murchar" a barriga.'
-        ],
-        posM: { x: 150, y: 162, x1: 119, x2: 181 },
-        posF: { x: 150, y: 158, x1: 123, x2: 177 }
-      },
-      abdomen: {
-        id: 'abdomen',
-        name: 'Abdômen',
-        tag: 'Marinha Americana (US Navy) — Homens',
-        placement: 'Diretamente sobre a cicatriz umbilical (umbigo), em plano horizontal paralelo ao chão.',
-        posture: 'Em pé, relaxado, peso distribuído igualmente nos dois pés.',
-        howToMeasure: [
-          'Localize o centro do umbigo.',
-          'Posicione a fita ao redor da cintura passando exatamente sobre o umbigo.',
-          'Leia o valor ao final de uma expiração normal (ex: 84,5 cm).'
-        ],
-        avoidErrors: [
-          'Não deixe a fita escorregar para baixo na região lombar.',
-          'Evite pressionar a fita contra a pele.'
-        ],
-        posM: { x: 150, y: 182, x1: 117, x2: 183 },
-        posF: { x: 150, y: 178, x1: 118, x2: 182 }
-      },
-      hip: {
-        id: 'hip',
-        name: 'Quadril',
-        tag: 'Marinha Americana (US Navy) — Mulheres',
-        placement: 'No ponto de maior projeção posterior dos glúteos, mantendo a fita perfeitamente horizontal.',
-        posture: 'Em pé, pés unidos, musculatura relaxada, avaliador em visão lateral.',
-        howToMeasure: [
-          'Observe lateralmente a maior saliência glútea.',
-          'Envolva o quadril mantendo a fita nivelada em toda a volta.',
-          'Registre em centímetros (ex: 99,0 cm).'
-        ],
-        avoidErrors: [
-          'Não medir com os pés muito afastados.',
-          'Evite roupas volumosas sobre o quadril.'
-        ],
-        posM: { x: 150, y: 208, x1: 114, x2: 186 },
-        posF: { x: 150, y: 206, x1: 110, x2: 190 }
-      },
-      arms: {
-        id: 'arms',
-        name: 'Braços',
-        tag: 'Braço Direito e Esquerdo',
-        placement: 'No ponto médio entre o acrômio (ombro) e o olécrano (cotovelo), perpendicular ao eixo do braço.',
-        posture: 'Em pé, braços relaxados ao longo do corpo (ou no mesmo padrão adotado em todas as avaliações).',
-        howToMeasure: [
-          'Meça o ponto médio entre ombro e cotovelo.',
-          'Passe a fita ao redor do braço sem comprimir.',
-          'Meça separadamente Braço Direito e Braço Esquerdo.'
-        ],
-        avoidErrors: [
-          'Não inclinar a fita na diagonal.',
-          'Manter consistência entre avaliações.'
-        ],
-        posM: { x: 95, y: 148, x1: 84, x2: 106 },
-        posF: { x: 100, y: 146, x1: 90, x2: 110 }
-      },
-      thighs: {
-        id: 'thighs',
-        name: 'Coxas',
-        tag: 'Coxa Direita e Esquerda',
-        placement: 'No ponto médio entre a prega inguinal e a borda superior da patela (ou na região medial/proximal padronizada).',
-        posture: 'Em pé, pés levemente afastados, peso distribuído igualmente nas duas pernas.',
-        howToMeasure: [
-          'Localize o ponto médio da coxa.',
-          'Posicione a fita horizontalmente ao redor da coxa.',
-          'Meça Coxa Direita e Coxa Esquerda separadamente.'
-        ],
-        avoidErrors: [
-          'Não apoiar todo o peso em apenas uma perna.',
-          'Evitar apertar a fita sobre a pele.'
-        ],
-        posM: { x: 131, y: 256, x1: 115, x2: 147 },
-        posF: { x: 131, y: 254, x1: 114, x2: 148 }
-      },
-      calves: {
-        id: 'calves',
-        name: 'Panturrilhas',
-        tag: 'Panturrilha Direita e Esquerda',
-        placement: 'No maior perímetro do músculo da panturrilha (gastrocnêmio), em plano perpendicular à perna.',
-        posture: 'Em pé, pés afastados cerca de 20 cm, calcanhares apoiados no chão.',
-        howToMeasure: [
-          'Deslize a fita para encontrar a maior circunferência da panturrilha.',
-          'Mantenha a fita reta ao redor da perna.',
-          'Meça Panturrilha Direita e Esquerda.'
-        ],
-        avoidErrors: [
-          'Não deixar o avaliado ficar na ponta dos pés.',
-          'Não comprimir o tecido muscular.'
-        ],
-        posM: { x: 131, y: 332, x1: 120, x2: 142 },
-        posF: { x: 131, y: 330, x1: 121, x2: 141 }
-      }
-    };
-
-    /* ========================================================================
-       3. UTILITÁRIOS (FORMATO BRASILEIRO DD/MM/AAAA E VÍRGULA DECIMAL)
-       ======================================================================== */
-    function toast(msg, type = 'info') {
-      const box = document.getElementById('toast-container');
-      const el = document.createElement('div');
-      const map = {
-        success: 'border-emerald-500 bg-zinc-900 text-white',
-        error: 'border-red-500 bg-zinc-900 text-white',
-        warning: 'border-brand-yellow bg-zinc-900 text-white',
-        info: 'border-zinc-600 bg-zinc-900 text-white'
+    // =========================================================================
+    // UTILITÁRIOS DE UI (TOASTS, MODAL, FORMATAÇÃO BRASILEIRA)
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toast-container");
+      const toast = document.createElement("div");
+      const colors = {
+        success: "bg-zinc-900 border-emerald-500 text-emerald-300",
+        error: "bg-zinc-900 border-red-500 text-red-300",
+        warning: "bg-zinc-900 border-yellow-400 text-yellow-300",
+        info: "bg-zinc-900 border-zinc-700 text-white"
       };
-      const icons = {
-        success: '<i class="fa-solid fa-circle-check text-emerald-400"></i>',
-        error: '<i class="fa-solid fa-circle-xmark text-red-400"></i>',
-        warning: '<i class="fa-solid fa-triangle-exclamation text-brand-yellow"></i>',
-        info: '<i class="fa-solid fa-circle-info text-brand-yellow"></i>'
-      };
-      el.className = `pointer-events-auto border-l-4 ${map[type] || map.info} rounded-xl p-3.5 shadow-2xl flex items-center gap-3 text-xs sm:text-sm animate-fade-in`;
-      el.innerHTML = `<span class="text-base">${icons[type] || icons.info}</span><span class="flex-1 font-medium">${msg}</span>`;
-      box.appendChild(el);
+      toast.className = `pointer-events-auto border-l-4 ${colors[type] || colors.info} p-4 rounded-xl shadow-2xl text-sm font-medium fade-in flex items-center justify-between gap-3`;
+      toast.innerHTML = `<span>${message}</span>`;
+      container.appendChild(toast);
       setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transition = 'opacity 0.25s';
-        setTimeout(() => el.remove(), 260);
-      }, 3800);
+        toast.style.opacity = "0";
+        toast.style.transition = "opacity 0.3s";
+        setTimeout(() => toast.remove(), 300);
+      }, 4000);
     }
 
-    function confirmDialog(title, msg) {
+    function showConfirmModal(title, message) {
       return new Promise((resolve) => {
-        const modal = document.getElementById('confirm-modal');
-        document.getElementById('confirm-title').textContent = title;
-        document.getElementById('confirm-msg').textContent = msg;
-        modal.classList.remove('hidden');
-        const okBtn = document.getElementById('confirm-ok');
-        const cancelBtn = document.getElementById('confirm-cancel');
-        const done = (val) => {
-          modal.classList.add('hidden');
-          okBtn.onclick = null;
-          cancelBtn.onclick = null;
-          resolve(val);
+        const backdrop = document.getElementById("modal-backdrop");
+        document.getElementById("modal-title").textContent = title;
+        document.getElementById("modal-message").textContent = message;
+        backdrop.classList.remove("hidden");
+        backdrop.classList.add("flex");
+
+        const cleanup = (result) => {
+          backdrop.classList.add("hidden");
+          backdrop.classList.remove("flex");
+          resolve(result);
         };
-        okBtn.onclick = () => done(true);
-        cancelBtn.onclick = () => done(false);
+
+        document.getElementById("modal-confirm").onclick = () => cleanup(true);
+        document.getElementById("modal-cancel").onclick = () => cleanup(false);
       });
     }
 
-    function parseNumBR(raw) {
-      if (raw === null || raw === undefined || String(raw).trim() === '') return null;
-      if (typeof raw === 'number') return Number.isFinite(raw) ? raw : null;
-      const n = parseFloat(String(raw).trim().replace(/\s+/g, '').replace(',', '.'));
-      return Number.isFinite(n) ? n : null;
+    function formatDateBR(isoDate) {
+      if (!isoDate) return "Não informado";
+      const parts = isoDate.split("-");
+      if (parts.length !== 3) return isoDate;
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
     }
 
-    function fmtNumBR(val, decimals = 1, fallback = 'Não informado') {
-      if (val === null || val === undefined || val === '' || !Number.isFinite(Number(val))) return fallback;
-      return Number(val).toLocaleString('pt-BR', {
+    function formatNumberBR(num, decimals = 1) {
+      if (num === null || num === undefined || isNaN(num)) return "Não informado";
+      return Number(num).toLocaleString("pt-BR", {
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals
       });
     }
 
-    function fmtDateBR(iso) {
-      if (!iso) return 'Não informado';
-      if (iso.includes('/')) return iso;
-      const parts = iso.split('T')[0].split('-');
-      if (parts.length !== 3) return iso;
-      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    function calculateAge(dobString) {
+      if (!dobString) return null;
+      const dob = new Date(dobString + "T00:00:00");
+      const diff = Date.now() - dob.getTime();
+      const ageDate = new Date(diff);
+      return Math.abs(ageDate.getUTCFullYear() - 1970);
     }
 
-    function todayISO() {
-      const d = new Date();
-      const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-      return local.toISOString().split('T')[0];
+    // =========================================================================
+    // CÁLCULOS CIENTÍFICOS (IMC & MÉTODO DA MARINHA AMERICANA - US NAVY)
+    // =========================================================================
+    function calculateBMI(weightKg, heightCm) {
+      if (!weightKg || !heightCm || heightCm <= 0) return null;
+      const heightM = heightCm / 100;
+      const bmi = weightKg / (heightM * heightM);
+      let classification = "Peso Normal";
+      if (bmi < 18.5) classification = "Abaixo do Peso";
+      else if (bmi < 25) classification = "Peso Normal";
+      else if (bmi < 30) classification = "Sobrepeso";
+      else if (bmi < 35) classification = "Obesidade Grau I";
+      else if (bmi < 40) classification = "Obesidade Grau II";
+      else classification = "Obesidade Grau III";
+
+      return { value: bmi, classification };
     }
 
-    function calcAge(birthISO, refISO = null) {
-      if (!birthISO) return null;
-      const b = new Date(birthISO + 'T00:00:00');
-      const r = refISO ? new Date(refISO + 'T00:00:00') : new Date();
-      if (isNaN(b.getTime())) return null;
-      let age = r.getFullYear() - b.getFullYear();
-      const m = r.getMonth() - b.getMonth();
-      if (m < 0 || (m === 0 && r.getDate() < b.getDate())) age--;
-      return age >= 0 ? age : null;
-    }
+    /**
+     * Cálculo Oficial da Marinha Americana (US Navy - Hodgdon & Beckett)
+     * Homens: Altura (cm), Abdômen (cm), Pescoço (cm)
+     * Mulheres: Altura (cm), Cintura (cm), Quadril (cm), Pescoço (cm)
+     */
+    function calculateUSNavyBodyFat(sex, heightCm, neckCm, abdomenCm, waistCm, hipCm) {
+      if (!heightCm || !neckCm) return null;
 
-    function esc(str) {
-      if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
-    }
-
-    /* ========================================================================
-       4. AUTENTICAÇÃO GOOGLE REAL (FIREBASE AUTH) & AUTORIZAÇÃO FIRESTORE
-       ======================================================================== */
-    function setAuthBanner(mode, title, desc) {
-      const icon = document.getElementById('auth-status-icon');
-      document.getElementById('auth-status-title').textContent = title;
-      document.getElementById('auth-status-desc').textContent = desc;
-      if (mode === 'ok') {
-        icon.className = 'fa-solid fa-circle-check text-emerald-400 text-base mt-0.5';
-      } else if (mode === 'err') {
-        icon.className = 'fa-solid fa-circle-exclamation text-red-400 text-base mt-0.5';
+      if (sex === "Masculino") {
+        if (!abdomenCm || abdomenCm <= neckCm) return null;
+        // Fórmula métrica (cm): 495 / (1.0324 - 0.19077 * log10(abdomen - neck) + 0.15456 * log10(height)) - 450
+        const logDiff = Math.log10(abdomenCm - neckCm);
+        const logHeight = Math.log10(heightCm);
+        const density = 1.0324 - 0.19077 * logDiff + 0.15456 * logHeight;
+        const bf = 495 / density - 450;
+        return bf > 1 && bf < 70 ? bf : null;
       } else {
-        icon.className = 'fa-solid fa-circle-notch fa-spin text-brand-yellow text-base mt-0.5';
+        if (!waistCm || !hipCm || (waistCm + hipCm) <= neckCm) return null;
+        // Fórmula métrica (cm): 495 / (1.29579 - 0.35004 * log10(waist + hip - neck) + 0.22100 * log10(height)) - 450
+        const logDiff = Math.log10(waistCm + hipCm - neckCm);
+        const logHeight = Math.log10(heightCm);
+        const density = 1.29579 - 0.35004 * logDiff + 0.22100 * logHeight;
+        const bf = 495 / density - 450;
+        return bf > 1 && bf < 70 ? bf : null;
       }
     }
 
-    function initDolphinFirebase() {
-      try {
-        // Initialize Firebase
-        const app = !firebase.apps.length
-          ? firebase.initializeApp(firebaseConfig)
-          : firebase.app();
-        APP_STATE.app = app;
-        APP_STATE.auth = firebase.auth(app);
-        APP_STATE.db = firebase.firestore(app);
-        APP_STATE.db.enablePersistence({ synchronizeTabs: true }).catch(() => {});
-
-        setAuthBanner('ok', 'Firebase Conectado (dolphin-med-s)', 'Faça login com sua conta Google autorizada para acessar.');
-
-        APP_STATE.auth.onAuthStateChanged(async (user) => {
-          if (user) {
-            await authorizeAndEnter(user);
-          } else {
-            APP_STATE.user = null;
-            APP_STATE.profile = null;
-            document.getElementById('app-shell').classList.add('hidden');
-            document.getElementById('auth-screen').classList.remove('hidden');
-          }
-        });
-      } catch (err) {
-        console.error(err);
-        setAuthBanner('err', 'Erro ao iniciar Firebase', err.message);
+    /**
+     * Protocolo Jackson & Pollock (3 Dobras Cutâneas)
+     */
+    function calculatePollock3(sex, age, f1, f2, f3) {
+      if (!age || !f1 || !f2 || !f3) return null;
+      const sum = f1 + f2 + f3;
+      let density = 0;
+      if (sex === "Masculino") {
+        // Peitoral, Abdômen, Coxa
+        density = 1.10938 - (0.0008267 * sum) + (0.0000016 * sum * sum) - (0.0002574 * age);
+      } else {
+        // Tríceps, Suprailíaca, Coxa
+        density = 1.0994921 - (0.0009929 * sum) + (0.0000023 * sum * sum) - (0.0001392 * age);
       }
+      const bf = (495 / density) - 450;
+      return bf > 1 && bf < 70 ? bf : null;
     }
 
-    async function signInWithGoogle() {
-      document.getElementById('access-denied-panel').classList.add('hidden');
-      const provider = new firebase.auth.GoogleAuthProvider();
-      provider.setCustomParameters({ prompt: 'select_account' });
-      try {
-        await APP_STATE.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
-        await APP_STATE.auth.signInWithPopup(provider);
-      } catch (err) {
-        console.error(err);
-        let msg = err.message;
-        if (err.code === 'auth/unauthorized-domain') {
-          msg = 'Domínio não autorizado no Firebase Authentication (Settings > Authorized domains).';
-        }
-        toast(msg, 'error');
-      }
-    }
-
-    async function signOutGoogle() {
-      if (APP_STATE.auth) {
-        await APP_STATE.auth.signOut();
-      }
-      document.getElementById('access-denied-panel').classList.add('hidden');
-      toast('Sessão encerrada.', 'info');
-    }
-
-    async function authorizeAndEnter(user) {
-      APP_STATE.user = user;
-      const emailKey = user.email.toLowerCase().trim();
-      setAuthBanner('loading', 'Verificando permissões...', `Validando ${emailKey} na Dolphin Med's`);
+    // =========================================================================
+    // AUTENTICAÇÃO GOOGLE & VERIFICAÇÃO DE PERMISSÃO NO FIRESTORE
+    // =========================================================================
+    document.getElementById("btn-google-login").addEventListener("click", async () => {
+      const loadingEl = document.getElementById("auth-loading");
+      const errEl = document.getElementById("auth-error-box");
+      loadingEl.classList.remove("hidden");
+      errEl.classList.add("hidden");
 
       try {
-        const profRef = APP_STATE.db.collection('professionals').doc(emailKey);
-        const snap = await profRef.get();
-
-        if (!snap.exists) {
-          const existingAny = await APP_STATE.db.collection('professionals').limit(1).get();
-          if (existingAny.empty) {
-            // Primeiro profissional a autenticar torna-se o Administrador Principal
-            const bootstrapAdmin = {
-              name: user.displayName || 'Administrador Dolphin Med\'s',
-              email: emailKey,
-              phone: '',
-              roleTitle: 'Administrador Principal',
-              role: 'admin',
-              wing: 'ambas',
-              unitId: 'ALL',
-              status: 'ativo',
-              photoURL: user.photoURL || '',
-              createdAt: new Date().toISOString()
-            };
-            await profRef.set(bootstrapAdmin);
-            APP_STATE.profile = bootstrapAdmin;
-            toast('Conta configurada como Administrador Principal da Dolphin Med\'s.', 'success');
-          } else {
-            document.getElementById('access-denied-text').textContent =
-              `O e-mail ${emailKey} não está autorizado. Peça ao Administrador para cadastrar seu e-mail Google em Gerenciar Profissionais.`;
-            document.getElementById('access-denied-panel').classList.remove('hidden');
-            setAuthBanner('err', 'Acesso Não Autorizado', `${emailKey} sem permissão.`);
-            return;
-          }
-        } else {
-          const pData = snap.data();
-          if (pData.status !== 'ativo') {
-            document.getElementById('access-denied-text').textContent =
-              `O acesso de ${emailKey} está INATIVO. Entre em contato com o Administrador.`;
-            document.getElementById('access-denied-panel').classList.remove('hidden');
-            setAuthBanner('err', 'Profissional Inativo', 'Acesso bloqueado.');
-            return;
-          }
-          if (user.photoURL && pData.photoURL !== user.photoURL) {
-            await profRef.update({ photoURL: user.photoURL });
-            pData.photoURL = user.photoURL;
-          }
-          APP_STATE.profile = pData;
-        }
-
-        await loadCloudWorkspace();
-        applyWorkspaceChrome();
-        document.getElementById('auth-screen').classList.add('hidden');
-        document.getElementById('app-shell').classList.remove('hidden');
-        navigate('dashboard');
-      } catch (err) {
-        console.error(err);
-        setAuthBanner('err', 'Erro de Acesso ao Firestore', err.message);
-        toast('Erro ao validar permissão: ' + err.message, 'error');
+        await signInWithPopup(auth, googleProvider);
+      } catch (error) {
+        loadingEl.classList.add("hidden");
+        errEl.classList.remove("hidden");
+        errEl.textContent = `Erro ao autenticar com Google: ${error.message}. Verifique se o domínio está autorizado no Firebase Console.`;
       }
+    });
+
+    async function handleLogout() {
+      state.unsubscribers.forEach((unsub) => unsub());
+      state.unsubscribers = [];
+      await signOut(auth);
+      showToast("Sessão encerrada com segurança.", "info");
     }
 
-    /* ========================================================================
-       5. CARREGAMENTO DE DADOS FIRESTORE & SNAPSHOT DE RECUPERAÇÃO
-       ======================================================================== */
-    async function loadCloudWorkspace() {
-      const db = APP_STATE.db;
-      const prof = APP_STATE.profile;
-      const isAdmin = prof.role === 'admin';
+    document.getElementById("btn-logout").addEventListener("click", handleLogout);
+    document.getElementById("btn-mobile-logout").addEventListener("click", handleLogout);
+    document.getElementById("btn-unauth-logout").addEventListener("click", handleLogout);
 
-      const setSnap = await db.collection('settings').doc('dolphin_meds').get();
-      if (setSnap.exists) {
-        APP_STATE.settings = { ...APP_STATE.settings, ...setSnap.data() };
-      } else {
-        APP_STATE.settings.academyName = "Dolphin Med's";
-      }
+    onAuthStateChanged(auth, async (user) => {
+      const authScreen = document.getElementById("auth-screen");
+      const unauthScreen = document.getElementById("unauthorized-screen");
+      const appShell = document.getElementById("app-shell");
+      document.getElementById("auth-loading").classList.add("hidden");
 
-      const uSnap = await db.collection('units').get();
-      APP_STATE.units = uSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      if (APP_STATE.units.length === 0 && isAdmin) {
-        const defaultUnit = {
-          name: "Unidade Sede Dolphin Med's",
-          address: '',
-          city: '',
-          state: '',
-          country: 'Brasil',
-          phone: '',
-          createdAt: new Date().toISOString()
-        };
-        const uRef = await db.collection('units').add(defaultUnit);
-        APP_STATE.units.push({ id: uRef.id, ...defaultUnit });
-      }
-
-      if (!isAdmin && prof.unitId && prof.unitId !== 'ALL') {
-        APP_STATE.activeUnit = prof.unitId;
-      } else {
-        APP_STATE.activeUnit = APP_STATE.units.length === 1 ? APP_STATE.units[0].id : 'ALL';
-      }
-
-      const pSnap = await db.collection('professionals').get();
-      APP_STATE.professionals = pSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-
-      if (isAdmin || prof.wing === 'ambas') {
-        const sSnap = await db.collection('students').get();
-        APP_STATE.students = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const aSnap = await db.collection('assessments').get();
-        APP_STATE.assessments = aSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      } else {
-        const sSnap = await db.collection('students').where('wing', '==', prof.wing).get();
-        APP_STATE.students = sSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-        const aSnap = await db.collection('assessments').where('wing', '==', prof.wing).get();
-        APP_STATE.assessments = aSnap.docs.map(d => ({ id: d.id, ...d.data() }));
-      }
-
-      APP_STATE.students.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-      APP_STATE.assessments.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-
-      saveLocalRecoverySnapshot();
-    }
-
-    function saveLocalRecoverySnapshot() {
-      try {
-        localStorage.setItem(BACKUP_SNAPSHOT_KEY, JSON.stringify({
-          savedAt: new Date().toISOString(),
-          settings: APP_STATE.settings,
-          units: APP_STATE.units,
-          professionals: APP_STATE.professionals,
-          students: APP_STATE.students,
-          assessments: APP_STATE.assessments
-        }));
-      } catch (_) {}
-    }
-
-    function applyWorkspaceChrome() {
-      const prof = APP_STATE.profile;
-      const isAdmin = prof.role === 'admin';
-
-      document.getElementById('profile-avatar').src =
-        APP_STATE.user.photoURL || prof.photoURL || 'https://placehold.co/80x80/FACC15/09090B?text=D';
-      document.getElementById('profile-name').textContent = prof.name || APP_STATE.user.displayName;
-      const wingLabel = prof.wing === 'ambas' ? 'Ambas as Alas' : (prof.wing === 'masculina' ? 'Ala Masculina' : 'Ala Feminina');
-      document.getElementById('profile-role').textContent = isAdmin ? 'Administrador Principal' : `${prof.roleTitle || 'Profissional'} • ${wingLabel}`;
-
-      const brandName = APP_STATE.settings.academyName || "Dolphin Med's";
-      document.getElementById('sidebar-brand-name').textContent = brandName;
-
-      const logoImg = document.getElementById('brand-logo-img');
-      const logoFallback = document.getElementById('brand-logo-fallback');
-      if (APP_STATE.settings.logoDataUrl) {
-        logoImg.src = APP_STATE.settings.logoDataUrl;
-        logoImg.classList.remove('hidden');
-        logoFallback.classList.add('hidden');
-      } else {
-        logoImg.classList.add('hidden');
-        logoFallback.classList.remove('hidden');
-      }
-
-      const mMenu = document.getElementById('menu-wing-m');
-      const fMenu = document.getElementById('menu-wing-f');
-      const admMenu = document.getElementById('menu-admin');
-
-      if (isAdmin || prof.wing === 'ambas') {
-        mMenu.classList.remove('hidden');
-        fMenu.classList.remove('hidden');
-      } else if (prof.wing === 'masculina') {
-        mMenu.classList.remove('hidden');
-        fMenu.classList.add('hidden');
-      } else {
-        mMenu.classList.add('hidden');
-        fMenu.classList.remove('hidden');
-      }
-
-      admMenu.classList.toggle('hidden', !isAdmin);
-      renderUnitDropdown();
-    }
-
-    function renderUnitDropdown() {
-      const sel = document.getElementById('header-unit-select');
-      const prof = APP_STATE.profile;
-      const isAdmin = prof.role === 'admin';
-      const lockedUnit = (!isAdmin && prof.unitId && prof.unitId !== 'ALL') ? prof.unitId : null;
-
-      let opts = '';
-      if (!lockedUnit) {
-        opts += `<option value="ALL" class="bg-zinc-900 text-white">Todas as Unidades (${APP_STATE.units.length})</option>`;
-      }
-      APP_STATE.units.forEach(u => {
-        if (lockedUnit && u.id !== lockedUnit) return;
-        opts += `<option value="${u.id}" class="bg-zinc-900 text-white">${esc(u.name)}</option>`;
-      });
-      sel.innerHTML = opts;
-      sel.value = APP_STATE.activeUnit;
-      updateActiveUnitLabel();
-    }
-
-    function updateActiveUnitLabel() {
-      const u = APP_STATE.units.find(x => x.id === APP_STATE.activeUnit);
-      document.getElementById('sidebar-active-unit').textContent = u ? u.name : 'Todas as Unidades';
-    }
-
-    function switchActiveUnit(unitId) {
-      APP_STATE.activeUnit = unitId;
-      updateActiveUnitLabel();
-      navigate(APP_STATE.route);
-    }
-
-    function getStudents(wing = null) {
-      return APP_STATE.students.filter(s => {
-        const wOk = wing ? s.wing === wing : true;
-        const uOk = APP_STATE.activeUnit === 'ALL' ? true : s.unitId === APP_STATE.activeUnit;
-        return wOk && uOk;
-      });
-    }
-
-    function getAssessments(wing = null) {
-      return APP_STATE.assessments.filter(a => {
-        const wOk = wing ? a.wing === wing : true;
-        const uOk = APP_STATE.activeUnit === 'ALL' ? true : a.unitId === APP_STATE.activeUnit;
-        return wOk && uOk;
-      });
-    }
-
-    /* ========================================================================
-       6. ROTEAMENTO E NAVEGAÇÃO
-       ======================================================================== */
-    function toggleSidebar(open) {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full', !open);
-      document.getElementById('sidebar-overlay').classList.toggle('hidden', !open);
-    }
-
-    function routeAllowed(r) {
-      const prof = APP_STATE.profile;
-      if (!prof) return false;
-      if (prof.role === 'admin') return true;
-      if (['professionals', 'units', 'settings'].includes(r)) return false;
-      if (r.endsWith('-M') && prof.wing === 'feminina') return false;
-      if (r.endsWith('-F') && prof.wing === 'masculina') return false;
-      return true;
-    }
-
-    function navigate(r, params = {}) {
-      if (!routeAllowed(r)) {
-        toast('Acesso não autorizado para esta seção.', 'error');
+      if (!user) {
+        state.user = null;
+        state.profile = null;
+        authScreen.classList.remove("hidden");
+        unauthScreen.classList.add("hidden");
+        appShell.classList.add("hidden");
         return;
       }
-      APP_STATE.route = r;
-      toggleSidebar(false);
 
-      document.querySelectorAll('.route-btn').forEach(btn => {
-        const active = btn.dataset.route === r;
-        btn.classList.toggle('bg-brand-yellow', active);
-        btn.classList.toggle('text-black', active);
-        btn.classList.toggle('font-extrabold', active);
-        btn.classList.toggle('text-zinc-300', !active);
-        btn.classList.toggle('hover:bg-zinc-800/80', !active);
+      state.user = user;
+      const email = user.email.toLowerCase();
+
+      try {
+        // Verifica quem é o Administrador Principal (Proprietário da Academia)
+        const ownerRef = doc(db, "dolphin_meds_meta", "owner");
+        const ownerSnap = await getDoc(ownerRef);
+
+        if (!ownerSnap.exists()) {
+          // Primeiro acesso ao sistema: registra o proprietário como Administrador Principal
+          await setDoc(ownerRef, {
+            email: email,
+            name: user.displayName || "Administrador Principal",
+            createdAt: new Date().toISOString()
+          });
+          // Cria unidade padrão inicial
+          await setDoc(doc(db, "dolphin_meds_units", "matriz"), {
+            name: "Unidade Matriz",
+            address: "Endereço Principal",
+            city: "Tibau do Sul",
+            state: "RN",
+            phone: "(84) 0000-0000"
+          });
+          state.profile = {
+            name: user.displayName || "Administrador Principal",
+            email: email,
+            role: "admin",
+            wing: "ambas",
+            unitId: "all",
+            status: "ativo"
+          };
+        } else if (ownerSnap.data().email === email) {
+          state.profile = {
+            name: user.displayName || ownerSnap.data().name,
+            email: email,
+            role: "admin",
+            wing: "ambas",
+            unitId: "all",
+            status: "ativo"
+          };
+        } else {
+          // Verifica se o e-mail está cadastrado e ativo na coleção de profissionais
+          const proRef = doc(db, "dolphin_meds_pros", email);
+          const proSnap = await getDoc(proRef);
+          if (!proSnap.exists() || proSnap.data().status !== "ativo") {
+            authScreen.classList.add("hidden");
+            appShell.classList.add("hidden");
+            unauthScreen.classList.remove("hidden");
+            unauthScreen.classList.add("flex");
+            document.getElementById("unauth-email").textContent = email;
+            return;
+          }
+          const pData = proSnap.data();
+          state.profile = {
+            name: pData.name,
+            email: email,
+            role: "pro",
+            wing: pData.wing || "ambas",
+            unitId: pData.unitId || "matriz",
+            status: pData.status
+          };
+        }
+
+        // Autenticado e autorizado com sucesso!
+        authScreen.classList.add("hidden");
+        unauthScreen.classList.add("hidden");
+        appShell.classList.remove("hidden");
+
+        setupUserInterface();
+        initRealtimeListeners();
+      } catch (err) {
+        console.error(err);
+        showToast("Erro ao validar permissões no Firestore: " + err.message, "error");
+      }
+    });
+
+    // =========================================================================
+    // CONFIGURAÇÃO DA INTERFACE CONFORME PERMISSÕES DO USUÁRIO
+    // =========================================================================
+    function setupUserInterface() {
+      const { user, profile } = state;
+      const photoUrl = user.photoURL || "https://placehold.co/80x80/18181B/FACC15?text=DM";
+      document.getElementById("user-photo").src = photoUrl;
+      document.getElementById("mobile-user-photo").src = photoUrl;
+      document.getElementById("user-name").textContent = profile.name;
+      document.getElementById("user-role-badge").textContent =
+        profile.role === "admin"
+          ? "Administrador Principal"
+          : `Profissional • Ala ${profile.wing.toUpperCase()}`;
+
+      // Controle de visibilidade de menus administrativos
+      const adminSection = document.getElementById("admin-menu-section");
+      if (profile.role !== "admin") {
+        adminSection.classList.add("hidden");
+      } else {
+        adminSection.classList.remove("hidden");
+      }
+
+      // Controle de acesso às Alas Masculina e Feminina
+      const btnMasc = document.getElementById("nav-ala-masculina");
+      const btnFem = document.getElementById("nav-ala-feminina");
+      const quickMasc = document.getElementById("quick-ala-masc");
+      const quickFem = document.getElementById("quick-ala-fem");
+
+      if (profile.wing === "masculina") {
+        btnFem.classList.add("hidden");
+        quickFem.classList.add("hidden");
+      } else if (profile.wing === "feminina") {
+        btnMasc.classList.add("hidden");
+        quickMasc.classList.add("hidden");
+      } else {
+        btnMasc.classList.remove("hidden");
+        btnFem.classList.remove("hidden");
+        quickMasc.classList.remove("hidden");
+        quickFem.classList.remove("hidden");
+      }
+
+      // Clona navegação para menu mobile
+      const mobileNav = document.getElementById("mobile-nav-links");
+      mobileNav.innerHTML = document.getElementById("desktop-nav").innerHTML;
+      mobileNav.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          navigateTo(btn.dataset.view);
+          document.getElementById("mobile-drawer").classList.add("hidden");
+        });
       });
 
-      Object.values(APP_STATE.charts).forEach(ch => { if (ch && ch.destroy) ch.destroy(); });
-      APP_STATE.charts = {};
-
-      const titleEl = document.getElementById('header-title');
-      const subEl = document.getElementById('header-subtitle');
-      const target = document.getElementById('view-container');
-
-      switch (r) {
-        case 'dashboard':
-          titleEl.textContent = 'Painel Principal';
-          subEl.textContent = "Dolphin Med's — Visão geral de alunos, avaliações e reavaliações";
-          renderDashboard(target);
-          break;
-        case 'anatomy':
-          titleEl.textContent = 'Guia Visual Anatômico';
-          subEl.textContent = 'Pontos de medição corporal com postura e prevenção de erros';
-          renderAnatomy(target, false);
-          break;
-        case 'students-M':
-          titleEl.textContent = 'Ala Masculina — Cadastro de Alunos';
-          subEl.textContent = 'Gerenciamento de alunos (sexo masculino)';
-          renderStudents(target, 'masculina');
-          break;
-        case 'students-F':
-          titleEl.textContent = 'Ala Feminina — Cadastro de Alunas';
-          subEl.textContent = 'Gerenciamento de alunas (sexo feminino)';
-          renderStudents(target, 'feminina');
-          break;
-        case 'eval-M':
-          titleEl.textContent = 'Ala Masculina — Ficha Antropométrica';
-          subEl.textContent = 'Cálculo automático de IMC e % Gordura (Marinha Americana / Dobras)';
-          if (params.studentId) APP_STATE.selectedEvalStudentId = params.studentId;
-          renderEvaluation(target, 'masculina');
-          break;
-        case 'eval-F':
-          titleEl.textContent = 'Ala Feminina — Ficha Antropométrica';
-          subEl.textContent = 'Cálculo automático de IMC e % Gordura (Marinha Americana / Dobras)';
-          if (params.studentId) APP_STATE.selectedEvalStudentId = params.studentId;
-          renderEvaluation(target, 'feminina');
-          break;
-        case 'history-M':
-          titleEl.textContent = 'Ala Masculina — Histórico & Comparação';
-          subEl.textContent = 'Avaliações anteriores, comparativo e impressão A4';
-          if (params.studentId) APP_STATE.selectedHistoryStudentId = params.studentId;
-          renderHistory(target, 'masculina', params.assessmentId || null);
-          break;
-        case 'history-F':
-          titleEl.textContent = 'Ala Feminina — Histórico & Comparação';
-          subEl.textContent = 'Avaliações anteriores, comparativo e impressão A4';
-          if (params.studentId) APP_STATE.selectedHistoryStudentId = params.studentId;
-          renderHistory(target, 'feminina', params.assessmentId || null);
-          break;
-        case 'professionals':
-          titleEl.textContent = 'Gerenciar Profissionais';
-          subEl.textContent = 'Contas Google autorizadas, funções, alas e unidades';
-          renderProfessionals(target);
-          break;
-        case 'units':
-          titleEl.textContent = 'Unidades da Academia';
-          subEl.textContent = "Cadastro de unidades da Dolphin Med's";
-          renderUnits(target);
-          break;
-        case 'settings':
-          titleEl.textContent = 'Configurações & Backup';
-          subEl.textContent = "Dados institucionais, logotipo, exportação e restauração";
-          renderSettings(target);
-          break;
-      }
+      lucide.createIcons();
     }
 
-    /* ========================================================================
-       7. PAINEL PRINCIPAL (DASHBOARD)
-       ======================================================================== */
-    function renderDashboard(el) {
-      const prof = APP_STATE.profile;
-      const isAdmin = prof.role === 'admin';
-      const allStudents = getStudents();
-      const maleStudents = getStudents('masculina');
-      const femaleStudents = getStudents('feminina');
-      const allAssessments = getAssessments();
+    // =========================================================================
+    // LISTENERS EM TEMPO REAL (CLOUD FIRESTORE)
+    // =========================================================================
+    function initRealtimeListeners() {
+      state.unsubscribers.forEach((u) => u());
+      state.unsubscribers = [];
 
-      const now = new Date();
-      const upcomingReevals = [];
-      allStudents.forEach(st => {
-        const list = allAssessments.filter(a => a.studentId === st.id);
-        if (list.length > 0) {
-          const last = new Date(list[0].date + 'T00:00:00');
-          const diffDays = Math.floor((now - last) / 86400000);
-          if (diffDays >= 30) {
-            upcomingReevals.push({ student: st, date: list[0].date, days: diffDays });
-          }
+      // 1. Configurações da Academia
+      const unsubConfig = onSnapshot(doc(db, "dolphin_meds_meta", "gym_config"), (snap) => {
+        if (snap.exists()) {
+          state.gymConfig = { ...state.gymConfig, ...snap.data() };
+          document.getElementById("sidebar-gym-name").textContent = state.gymConfig.gymName;
+          fillSettingsForm();
         }
       });
-      upcomingReevals.sort((a, b) => b.days - a.days);
 
-      const canM = isAdmin || prof.wing === 'ambas' || prof.wing === 'masculina';
-      const canF = isAdmin || prof.wing === 'ambas' || prof.wing === 'feminina';
+      // 2. Unidades
+      const unsubUnits = onSnapshot(collection(db, "dolphin_meds_units"), (snap) => {
+        state.units = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        if (state.units.length === 0) {
+          state.units = [{ id: "matriz", name: "Unidade Matriz", city: "Tibau do Sul", state: "RN", address: "", phone: "" }];
+        }
+        // Restringe unidade se o profissional estiver vinculado a uma específica
+        if (state.profile.role === "pro" && state.profile.unitId !== "all") {
+          state.activeUnitId = state.profile.unitId;
+        } else if (!state.units.some((u) => u.id === state.activeUnitId)) {
+          state.activeUnitId = state.units[0].id;
+        }
+        populateUnitSelectors();
+        renderUnitsList();
+        refreshAllViews();
+      });
 
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <!-- Atalhos Rápidos -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-            ${canM ? `
-              <button onclick="navigate('eval-M')" class="p-4 rounded-2xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold flex items-center justify-between shadow-lg transition text-left">
-                <div>
-                  <span class="text-[11px] uppercase tracking-wider opacity-80 block">Ala Masculina</span>
-                  <span class="text-sm sm:text-base">Nova Avaliação (M)</span>
-                </div>
-                <i class="fa-solid fa-plus-circle text-2xl"></i>
-              </button>
-            ` : ''}
-            ${canF ? `
-              <button onclick="navigate('eval-F')" class="p-4 rounded-2xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold flex items-center justify-between shadow-lg transition text-left">
-                <div>
-                  <span class="text-[11px] uppercase tracking-wider opacity-80 block">Ala Feminina</span>
-                  <span class="text-sm sm:text-base">Nova Avaliação (F)</span>
-                </div>
-                <i class="fa-solid fa-plus-circle text-2xl"></i>
-              </button>
-            ` : ''}
-            <button onclick="navigate('anatomy')" class="p-4 rounded-2xl bg-brand-card hover:border-brand-yellow/60 border border-brand-border text-white font-bold flex items-center justify-between transition text-left">
-              <div>
-                <span class="text-[11px] text-brand-yellow uppercase tracking-wider block">Aprendizagem</span>
-                <span class="text-sm sm:text-base">Guia Anatômico</span>
-              </div>
-              <i class="fa-solid fa-person-rays text-2xl text-brand-yellow"></i>
-            </button>
-            ${isAdmin ? `
-              <button onclick="navigate('professionals')" class="p-4 rounded-2xl bg-brand-card hover:border-brand-yellow/60 border border-brand-border text-white font-bold flex items-center justify-between transition text-left">
-                <div>
-                  <span class="text-[11px] text-brand-muted uppercase tracking-wider block">Equipe</span>
-                  <span class="text-sm sm:text-base">Profissionais (${APP_STATE.professionals.length})</span>
-                </div>
-                <i class="fa-solid fa-user-shield text-2xl text-brand-yellow"></i>
-              </button>
-            ` : ''}
-          </div>
+      // 3. Profissionais
+      const unsubPros = onSnapshot(collection(db, "dolphin_meds_pros"), (snap) => {
+        state.pros = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        renderProsList();
+        refreshDashboard();
+      });
 
-          <!-- KPIs -->
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs text-brand-muted font-semibold">Total de Alunos(as)</span>
-                <span class="w-8 h-8 rounded-lg bg-brand-yellow/15 text-brand-yellow flex items-center justify-center"><i class="fa-solid fa-users"></i></span>
-              </div>
-              <p class="text-2xl sm:text-3xl font-black text-white">${allStudents.length}</p>
-              <p class="text-[11px] text-zinc-400 mt-1">${APP_STATE.units.length} unidade(s) cadastrada(s)</p>
-            </div>
+      // 4. Alunos
+      const unsubStudents = onSnapshot(collection(db, "dolphin_meds_students"), (snap) => {
+        state.students = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        refreshAllViews();
+      });
 
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs text-brand-muted font-semibold">Alunos (Masculino)</span>
-                <span class="w-8 h-8 rounded-lg bg-zinc-800 text-brand-yellow flex items-center justify-center"><i class="fa-solid fa-mars"></i></span>
-              </div>
-              <p class="text-2xl sm:text-3xl font-black text-white">${canM ? maleStudents.length : '—'}</p>
-              <p class="text-[11px] text-zinc-400 mt-1">Ala Masculina</p>
-            </div>
+      // 5. Avaliações
+      const unsubEvals = onSnapshot(collection(db, "dolphin_meds_evaluations"), (snap) => {
+        state.evaluations = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        refreshAllViews();
+      });
 
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs text-brand-muted font-semibold">Alunas (Feminino)</span>
-                <span class="w-8 h-8 rounded-lg bg-zinc-800 text-brand-yellow flex items-center justify-center"><i class="fa-solid fa-venus"></i></span>
-              </div>
-              <p class="text-2xl sm:text-3xl font-black text-white">${canF ? femaleStudents.length : '—'}</p>
-              <p class="text-[11px] text-zinc-400 mt-1">Ala Feminina</p>
-            </div>
-
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5">
-              <div class="flex items-center justify-between mb-2">
-                <span class="text-xs text-brand-muted font-semibold">Avaliações Realizadas</span>
-                <span class="w-8 h-8 rounded-lg bg-brand-yellow/15 text-brand-yellow flex items-center justify-center"><i class="fa-solid fa-file-medical"></i></span>
-              </div>
-              <p class="text-2xl sm:text-3xl font-black text-brand-yellow">${allAssessments.length}</p>
-              <p class="text-[11px] text-zinc-400 mt-1">${APP_STATE.professionals.length} profissional(is)</p>
-            </div>
-          </div>
-
-          <!-- Avaliações Recentes e Reavaliações -->
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-5">
-              <h3 class="font-bold text-base text-white flex items-center gap-2 mb-4">
-                <i class="fa-solid fa-clock-rotate-left text-brand-yellow"></i> Avaliações Recentes
-              </h3>
-              ${allAssessments.length === 0 ? `
-                <p class="text-sm text-brand-muted py-8 text-center">Nenhuma avaliação registrada até o momento.</p>
-              ` : `
-                <div class="space-y-2.5">
-                  ${allAssessments.slice(0, 6).map(a => {
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-4">
-              <div>
-                <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-brand-yellow text-black">${ord}ª Avaliação • ${fmtDateBR(a.date)}</span>
-                <h3 class="text-lg font-extrabold text-white mt-1.5">${esc(a.studentName)}</h3>
-                <p class="text-xs text-brand-muted">Unidade: ${esc(a.unitName || APP_STATE.settings.unitName || "Dolphin Med's")} • Responsável: ${esc(a.professionalName)}</p>
-              </div>
-              <div class="flex items-center gap-2">
-                            <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-brand-yellow/15 text-brand-yellow uppercase">${a.wing === 'masculina' ? 'Masc' : 'Fem'}</span>
-                            <p class="font-bold text-sm text-white truncate">${esc(a.studentName)}</p>
-                          </div>
-                          <p class="text-xs text-brand-muted mt-0.5">
-                            ${fmtDateBR(a.date)} • IMC: <strong class="text-white">${fmtNumBR(a.imc, 2)}</strong>
-                            ${a.bodyFat != null ? ` • %GC: <strong class="text-brand-yellow">${fmtNumBR(a.bodyFat, 1)}%</strong>` : ''}
-                          </p>
-                        </div>
-                        <i class="fa-solid fa-chevron-right text-zinc-500 text-xs"></i>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              `}
-            </div>
-
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-5">
-              <div class="flex items-center justify-between mb-4">
-                <h3 class="font-bold text-base text-white flex items-center gap-2">
-                  <i class="fa-solid fa-calendar-check text-brand-yellow"></i> Próximas Reavaliações (+30 dias)
-                </h3>
-                <span class="text-xs px-2.5 py-0.5 rounded-full bg-brand-yellow/15 text-brand-yellow font-bold">${upcomingReevals.length}</span>
-              </div>
-              ${upcomingReevals.length === 0 ? `
-                <p class="text-sm text-brand-muted py-8 text-center">Nenhuma reavaliação pendente acima de 30 dias.</p>
-              ` : `
-                <div class="space-y-2.5">
-                  ${upcomingReevals.slice(0, 6).map(item => {
-                    const eRoute = item.student.wing === 'masculina' ? 'eval-M' : 'eval-F';
-                    return `
-                      <div class="p-3 rounded-xl bg-brand-surface border border-brand-border flex items-center justify-between gap-3">
-                        <div class="min-w-0">
-                          <p class="font-bold text-sm text-white truncate">${esc(item.student.name)}</p>
-                          <p class="text-xs text-brand-muted">Última: ${fmtDateBR(item.date)} (<span class="text-brand-yellow font-semibold">${item.days} dias</span>)</p>
-                        </div>
-                        <button onclick="navigate('${eRoute}', { studentId: '${item.student.id}' })" class="px-3 py-1.5 rounded-lg bg-brand-yellow hover:bg-brand-yellowHover text-black font-bold text-xs shrink-0">
-                          Avaliar
-                        </button>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              `}
-            </div>
-          </div>
-        </div>
-      `;
+      state.unsubscribers.push(unsubConfig, unsubUnits, unsubPros, unsubStudents, unsubEvals);
     }
 
-    /* ========================================================================
-       8. GUIA VISUAL ANATÔMICO INTERATIVO
-       ======================================================================== */
-    function renderAnatomy(container, isModal = false) {
-      const sex = APP_STATE.anatomySex;
-      const regKey = APP_STATE.anatomyRegion;
-      const reg = ANATOMY_REGIONS[regKey] || ANATOMY_REGIONS.abdomen;
-
-      container.innerHTML = `
-        <div class="animate-fade-in space-y-5">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 class="font-bold text-sm sm:text-base text-white">Guia Interativo de Medições Corporais</h3>
-              <p class="text-xs text-brand-muted">Clique nos marcadores sobre a silhueta ou escolha uma região para ver detalhes.</p>
-            </div>
-            <div class="flex rounded-xl bg-black p-1 border border-brand-border self-start sm:self-auto">
-              <button onclick="setAnatomySex('M', ${isModal})" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 ${sex === 'M' ? 'bg-brand-yellow text-black' : 'text-zinc-300'}">
-                <i class="fa-solid fa-mars"></i> Masculino
-              </button>
-              <button onclick="setAnatomySex('F', ${isModal})" class="px-4 py-2 rounded-lg text-xs sm:text-sm font-bold flex items-center gap-2 ${sex === 'F' ? 'bg-brand-yellow text-black' : 'text-zinc-300'}">
-                <i class="fa-solid fa-venus"></i> Feminino
-              </button>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-            <div class="lg:col-span-5 bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col items-center">
-              <span class="text-[11px] font-bold uppercase tracking-wider text-brand-yellow mb-2">
-                ${sex === 'M' ? 'Silhueta Masculina' : 'Silhueta Feminina'} — ${reg.name}
-              </span>
-              <div class="w-full max-w-[280px] bg-brand-surface border border-zinc-800 rounded-2xl p-3">
-                ${renderAnatomySvg(sex, regKey, isModal)}
-              </div>
-              <div class="flex flex-wrap justify-center gap-1.5 mt-4">
-                ${Object.keys(ANATOMY_REGIONS).map(k => {
-                  const item = ANATOMY_REGIONS[k];
-                  const active = k === regKey;
-                  return `<button onclick="setAnatomyRegion('${k}', ${isModal})" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold transition ${active ? 'bg-brand-yellow text-black font-bold' : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'}">${item.name}</button>`;
-                }).join('')}
-              </div>
-            </div>
-
-            <div class="lg:col-span-7 bg-brand-card border border-brand-border rounded-2xl p-5 sm:p-6 space-y-4">
-              <div class="border-b border-brand-border pb-3">
-                <span class="inline-block text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-brand-yellow/15 text-brand-yellow mb-1">${reg.tag}</span>
-                <h4 class="text-xl font-extrabold text-white">${reg.name}</h4>
-              </div>
-
-              <div class="bg-brand-surface border border-brand-border rounded-xl p-3.5 text-sm">
-                <p class="text-xs font-bold uppercase text-brand-yellow mb-1">Local Exato da Fita Métrica</p>
-                <p class="text-zinc-200 leading-relaxed">${reg.placement}</p>
-              </div>
-
-              <div class="bg-brand-surface border border-brand-border rounded-xl p-3.5 text-sm">
-                <p class="text-xs font-bold uppercase text-brand-yellow mb-1">Postura do Avaliado(a)</p>
-                <p class="text-zinc-200 leading-relaxed">${reg.posture}</p>
-              </div>
-
-              <div class="bg-brand-surface border border-brand-border rounded-xl p-3.5 text-sm">
-                <p class="text-xs font-bold uppercase text-brand-yellow mb-1.5">Como Realizar a Medição</p>
-                <ol class="list-decimal list-inside space-y-1 text-zinc-200">
-                  ${reg.howToMeasure.map(s => `<li>${s}</li>`).join('')}
-                </ol>
-              </div>
-
-              <div class="bg-amber-950/30 border border-brand-yellow/40 rounded-xl p-3.5 text-sm">
-                <p class="text-xs font-bold uppercase text-brand-yellow mb-1.5">Cuidados para Evitar Erros</p>
-                <ul class="list-disc list-inside space-y-1 text-zinc-200">
-                  ${reg.avoidErrors.map(w => `<li>${w}</li>`).join('')}
-                </ul>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderAnatomySvg(sex, activeKey, isModal) {
-      const isM = sex === 'M';
-      const silhouette = isM
-        ? `<ellipse cx="150" cy="44" rx="22" ry="27" fill="#27272A" stroke="#71717A" stroke-width="2"/>
-           <path d="M135 70 L134 88 L166 88 L165 70 Z" fill="#27272A" stroke="#71717A" stroke-width="2"/>
-           <path d="M134 88 C108 92, 90 102, 84 125 L70 196 C68 205, 78 208, 82 198 L99 135 L108 135
-                    L114 176 L112 208 L113 280 L118 366 C119 375, 134 375, 136 366 L144 275 L150 225
-                    L156 275 L164 366 C166 375, 181 375, 182 366 L187 280 L188 208 L186 176 L192 135
-                    L201 135 L218 198 C222 208, 232 205, 230 196 L216 125 C210 102, 192 92, 166 88 Z"
-                 fill="#27272A" stroke="#71717A" stroke-width="2" stroke-linejoin="round"/>`
-        : `<ellipse cx="150" cy="44" rx="20" ry="25" fill="#27272A" stroke="#71717A" stroke-width="2"/>
-           <path d="M139 68 L138 86 L162 86 L161 68 Z" fill="#27272A" stroke="#71717A" stroke-width="2"/>
-           <path d="M138 86 C116 90, 100 100, 94 122 L80 192 C78 201, 87 204, 91 194 L105 134 L112 134
-                    L122 158 C122 168, 110 190, 110 208 C110 225, 114 252, 117 280 L121 366 C122 374, 135 374, 137 366
-                    L145 272 L150 224 L155 272 L163 366 C165 374, 178 374, 179 366 L183 280 C186 252, 190 225, 190 208
-                    C190 190, 178 168, 178 158 L188 134 L195 134 L209 194 C213 204, 222 201, 220 192 L206 122
-                    C200 100, 184 90, 162 86 Z"
-                 fill="#27272A" stroke="#71717A" stroke-width="2" stroke-linejoin="round"/>`;
-
-      const points = Object.keys(ANATOMY_REGIONS).map(k => {
-        const item = ANATOMY_REGIONS[k];
-        const p = isM ? item.posM : item.posF;
-        const on = k === activeKey;
-        return `
-          <g class="cursor-pointer" onclick="setAnatomyRegion('${k}', ${isModal})">
-            <line x1="${p.x1}" y1="${p.y}" x2="${p.x2}" y2="${p.y}" stroke="${on ? '#FACC15' : '#D4D4D8'}" stroke-width="${on ? '3' : '1.8'}" stroke-dasharray="${on ? 'none' : '3 2'}" />
-            ${on ? `<circle cx="${p.x}" cy="${p.y}" r="11" fill="none" stroke="#FACC15" stroke-width="2" class="marker-pulse" />` : ''}
-            <circle cx="${p.x}" cy="${p.y}" r="${on ? '6.5' : '5'}" fill="${on ? '#FACC15' : '#111113'}" stroke="#FACC15" stroke-width="2" />
-          </g>
-        `;
-      }).join('');
-
-      return `<svg viewBox="40 10 220 380" class="w-full h-auto max-h-[370px] select-none">${silhouette}${points}</svg>`;
-    }
-
-    function setAnatomySex(s, isModal) {
-      APP_STATE.anatomySex = s;
-      renderAnatomy(isModal ? document.getElementById('anatomy-quick-body') : document.getElementById('view-container'), isModal);
-    }
-
-    function setAnatomyRegion(r, isModal) {
-      APP_STATE.anatomyRegion = r;
-      renderAnatomy(isModal ? document.getElementById('anatomy-quick-body') : document.getElementById('view-container'), isModal);
-    }
-
-    function openAnatomyModal(sex = 'M', region = 'abdomen') {
-      APP_STATE.anatomySex = sex;
-      APP_STATE.anatomyRegion = region;
-      document.getElementById('anatomy-quick-modal').classList.remove('hidden');
-      renderAnatomy(document.getElementById('anatomy-quick-body'), true);
-    }
-
-    function closeAnatomyModal() {
-      document.getElementById('anatomy-quick-modal').classList.add('hidden');
-    }
-
-    /* ========================================================================
-       9. CADASTRO DE ALUNOS / ALUNAS (SEPARAÇÃO POR ALA)
-       ======================================================================== */
-    function renderStudents(el, wing) {
-      const isM = wing === 'masculina';
-      const singular = isM ? 'Aluno' : 'Aluna';
-      const plural = isM ? 'Alunos' : 'Alunas';
-      const evalRoute = isM ? 'eval-M' : 'eval-F';
-      const histRoute = isM ? 'history-M' : 'history-F';
-      const list = getStudents(wing);
-
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5">
-            <div class="flex items-center justify-between mb-4">
-              <h3 id="st-form-heading" class="font-bold text-base text-white flex items-center gap-2">
-                <i class="fa-solid fa-user-plus text-brand-yellow"></i> Cadastrar ${singular} (${isM ? 'Ala Masculina' : 'Ala Feminina'})
-              </h3>
-              <button type="button" id="st-cancel-btn" onclick="navigate('${isM ? 'students-M' : 'students-F'}')" class="hidden text-xs px-3 py-1.5 rounded-lg bg-zinc-800 text-zinc-200">
-                Cancelar
-              </button>
-            </div>
-
-            <form onsubmit="saveStudentRecord(event, '${wing}')" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input type="hidden" id="st-id" value="" />
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome Completo *</label>
-                <input type="text" id="st-name" required class="form-input" placeholder="Nome completo" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Sexo</label>
-                <input type="text" readonly value="${isM ? 'Masculino' : 'Feminino'}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Data de Nascimento *</label>
-                <input type="date" id="st-birth" required class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Telefone</label>
-                <input type="tel" id="st-phone" class="form-input" placeholder="(00) 90000-0000" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Unidade *</label>
-                <select id="st-unit" required class="form-input">
-                  ${APP_STATE.units.map(u => `<option value="${u.id}" ${u.id === APP_STATE.activeUnit ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Data do Cadastro</label>
-                <input type="date" id="st-regdate" value="${todayISO()}" class="form-input" />
-              </div>
-              <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-sm">
-                  <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar ${singular}
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <h3 class="font-bold text-base text-white">${plural} Cadastrados (${list.length})</h3>
-              <div class="relative w-full sm:w-72">
-                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-500 text-xs"></i>
-                <input type="text" id="st-search" oninput="filterStudentsList('${wing}')" placeholder="Pesquisar ${singular.toLowerCase()}..." class="form-input pl-9 text-xs sm:text-sm" />
-              </div>
-            </div>
-            <div id="st-cards" class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-              ${studentCardsMarkup(list, evalRoute, histRoute)}
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function studentCardsMarkup(list, evalRoute, histRoute) {
-      if (!list.length) {
-        return `<div class="col-span-full text-center py-8 text-sm text-brand-muted">Nenhum cadastro encontrado.</div>`;
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE TELAS E SUB-ABAS
+    // =========================================================================
+    window.navigateTo = function (viewName) {
+      // Bloqueio de segurança para Alas não autorizadas
+      if (viewName === "ala-masculina" && state.profile.wing === "feminina") {
+        showToast("Seu perfil tem acesso exclusivo à Ala Feminina.", "error");
+        return;
       }
-      return list.map(s => {
-        const u = APP_STATE.units.find(x => x.id === s.unitId);
-        const age = calcAge(s.birthDate);
-        const count = APP_STATE.assessments.filter(a => a.studentId === s.id).length;
-        return `
-          <div class="bg-brand-surface border border-brand-border rounded-2xl p-4 flex flex-col justify-between gap-3">
+      if (viewName === "ala-feminina" && state.profile.wing === "masculina") {
+        showToast("Seu perfil tem acesso exclusivo à Ala Masculina.", "error");
+        return;
+      }
+
+      document.querySelectorAll(".app-view").forEach((v) => v.classList.add("hidden"));
+      document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("bg-zinc-800", "text-yellow-400"));
+
+      document.querySelectorAll(`.nav-btn[data-view="${viewName}"]`).forEach((b) => {
+        b.classList.add("bg-zinc-800", "text-yellow-400");
+      });
+
+      if (viewName === "ala-masculina" || viewName === "ala-feminina") {
+        state.currentAla = viewName === "ala-masculina" ? "Masculino" : "Feminino";
+        document.getElementById("view-ala").classList.remove("hidden");
+        configureAlaView();
+        switchAlaSubtab("students-list");
+      } else {
+        const target = document.getElementById(`view-${viewName}`);
+        if (target) target.classList.remove("hidden");
+      }
+      lucide.createIcons();
+    };
+
+    document.querySelectorAll("#desktop-nav .nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => navigateTo(btn.dataset.view));
+    });
+
+    document.getElementById("btn-mobile-menu").addEventListener("click", () => {
+      document.getElementById("mobile-drawer").classList.remove("hidden");
+    });
+    document.getElementById("btn-close-mobile-menu").addEventListener("click", () => {
+      document.getElementById("mobile-drawer").classList.add("hidden");
+    });
+
+    // =========================================================================
+    // SELETORES DE UNIDADE ATIVA
+    // =========================================================================
+    function populateUnitSelectors() {
+      const availableUnits =
+        state.profile.role === "admin" || state.profile.unitId === "all"
+          ? state.units
+          : state.units.filter((u) => u.id === state.profile.unitId);
+
+      const optionsHtml = availableUnits.map((u) => `<option value="${u.id}">${u.name}</option>`).join("");
+      ["active-unit-selector", "mobile-unit-selector", "student-unit"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.innerHTML = optionsHtml;
+          el.value = state.activeUnitId;
+        }
+      });
+
+      const proUnitEl = document.getElementById("pro-unit");
+      if (proUnitEl) {
+        proUnitEl.innerHTML =
+          `<option value="all">Todas as Unidades</option>` +
+          state.units.map((u) => `<option value="${u.id}">${u.name}</option>`).join("");
+      }
+
+      const activeUnitObj = state.units.find((u) => u.id === state.activeUnitId);
+      document.getElementById("mobile-unit-label").textContent = activeUnitObj ? activeUnitObj.name : "Unidade";
+    }
+
+    function handleUnitChange(newUnitId) {
+      state.activeUnitId = newUnitId;
+      document.getElementById("active-unit-selector").value = newUnitId;
+      document.getElementById("mobile-unit-selector").value = newUnitId;
+      const activeUnitObj = state.units.find((u) => u.id === newUnitId);
+      document.getElementById("mobile-unit-label").textContent = activeUnitObj ? activeUnitObj.name : "Unidade";
+      refreshAllViews();
+      showToast(`Unidade alterada para: ${activeUnitObj?.name || newUnitId}`, "info");
+    }
+
+    document.getElementById("active-unit-selector").addEventListener("change", (e) => handleUnitChange(e.target.value));
+    document.getElementById("mobile-unit-selector").addEventListener("change", (e) => handleUnitChange(e.target.value));
+
+    // =========================================================================
+    // PAINEL PRINCIPAL (DASHBOARD)
+    // =========================================================================
+    function refreshDashboard() {
+      const unitStudents = state.students.filter((s) => s.unitId === state.activeUnitId);
+      const maleStudents = unitStudents.filter((s) => s.sex === "Masculino");
+      const femaleStudents = unitStudents.filter((s) => s.sex === "Feminino");
+      const unitEvals = state.evaluations.filter((e) => e.unitId === state.activeUnitId);
+
+      document.getElementById("kpi-total-students").textContent = unitStudents.length;
+      document.getElementById("kpi-male-count").textContent = maleStudents.length;
+      document.getElementById("kpi-female-count").textContent = femaleStudents.length;
+      document.getElementById("kpi-total-evals").textContent = unitEvals.length;
+      document.getElementById("kpi-pros-count").textContent = state.pros.filter((p) => p.status === "ativo").length;
+      document.getElementById("kpi-units-count").textContent = state.units.length;
+
+      // Avaliações recentes (respeitando permissão de ala do profissional)
+      const allowedEvals = unitEvals
+        .filter((ev) => {
+          if (state.profile.wing === "masculina") return ev.sex === "Masculino";
+          if (state.profile.wing === "feminina") return ev.sex === "Feminino";
+          return true;
+        })
+        .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+        .slice(0, 5);
+
+      const recentBox = document.getElementById("dash-recent-evals");
+      if (allowedEvals.length === 0) {
+        recentBox.innerHTML = `<p class="text-sm text-zinc-500">Nenhuma avaliação registrada nesta unidade.</p>`;
+      } else {
+        recentBox.innerHTML = allowedEvals
+          .map(
+            (ev) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800">
             <div>
-              <div class="flex items-start justify-between gap-2">
-                <div>
-                  <h4 class="font-bold text-white text-sm sm:text-base">${esc(s.name)}</h4>
-                  <p class="text-xs text-brand-muted mt-0.5">
-                    Nasc: ${fmtDateBR(s.birthDate)} ${age !== null ? `(${age} anos)` : ''} • Tel: ${s.phone ? esc(s.phone) : 'Não informado'}
-                  </p>
-                </div>
-                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-lg bg-zinc-800 text-brand-yellow shrink-0">${count} aval.</span>
-              </div>
-              <p class="text-[11px] text-zinc-400 mt-2">
-                <i class="fa-solid fa-building text-brand-yellow mr-1"></i> ${u ? esc(u.name) : 'Unidade'} • Cadastro: ${fmtDateBR(s.createdAt)}
-              </p>
+              <p class="text-sm font-bold text-white">${ev.studentName}</p>
+              <p class="text-xs text-zinc-400">${formatDateBR(ev.date)} • IMC: <strong class="text-yellow-400">${formatNumberBR(ev.bmi, 2)}</strong> ${ev.bodyFat ? `• %G: <strong>${formatNumberBR(ev.bodyFat, 1)}%</strong>` : ""}</p>
             </div>
-            <div class="flex flex-wrap gap-2 pt-2 border-t border-brand-border">
-              <button onclick="navigate('${evalRoute}', { studentId: '${s.id}' })" class="flex-1 py-2 px-3 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-bold text-xs">
-                <i class="fa-solid fa-ruler-combined mr-1"></i> Avaliar
-              </button>
-              <button onclick="navigate('${histRoute}', { studentId: '${s.id}' })" class="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs">
-                <i class="fa-solid fa-clock-rotate-left text-brand-yellow mr-1"></i> Histórico
-              </button>
-              <button onclick="startEditStudent('${s.id}')" class="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs" title="Editar">
-                <i class="fa-solid fa-pen"></i>
-              </button>
-              <button onclick="removeStudent('${s.id}')" class="p-2 rounded-xl bg-zinc-800 hover:bg-red-950 text-red-400 text-xs" title="Excluir">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
+            <span class="px-2 py-1 rounded-lg text-[11px] font-bold ${ev.sex === "Masculino" ? "bg-blue-500/15 text-blue-300" : "bg-pink-500/15 text-pink-300"}">
+              ${ev.sex === "Masculino" ? "MASC" : "FEM"}
+            </span>
           </div>
-        `;
-      }).join('');
+        `
+          )
+          .join("");
+      }
+
+      // Próximas reavaliações (alunos cuja última avaliação foi há mais de 25 dias)
+      const upcomingBox = document.getElementById("dash-upcoming-evals");
+      const reminders = [];
+      unitStudents.forEach((st) => {
+        if (state.profile.wing === "masculina" && st.sex !== "Masculino") return;
+        if (state.profile.wing === "feminina" && st.sex !== "Feminino") return;
+        const stEvals = unitEvals.filter((e) => e.studentId === st.id).sort((a, b) => b.date.localeCompare(a.date));
+        if (stEvals.length > 0) {
+          const lastDate = new Date(stEvals[0].date + "T00:00:00");
+          const nextDate = new Date(lastDate.getTime() + 30 * 24 * 60 * 60 * 1000);
+          reminders.push({ student: st, nextDate: nextDate.toISOString().split("T")[0] });
+        }
+      });
+
+      if (reminders.length === 0) {
+        upcomingBox.innerHTML = `<p class="text-sm text-zinc-500">Nenhuma reavaliação programada ainda.</p>`;
+      } else {
+        upcomingBox.innerHTML = reminders
+          .slice(0, 5)
+          .map(
+            (r) => `
+          <div class="flex items-center justify-between p-3 rounded-xl bg-zinc-950 border border-zinc-800">
+            <div>
+              <p class="text-sm font-bold text-white">${r.student.name}</p>
+              <p class="text-xs text-zinc-400">Sugestão de retorno: <strong class="text-yellow-400">${formatDateBR(r.nextDate)}</strong></p>
+            </div>
+            <button onclick="openNewEvaluationFor('${r.student.id}', '${r.student.sex}')" class="btn-dark text-xs py-1.5 px-3">Avaliar</button>
+          </div>
+        `
+          )
+          .join("");
+      }
     }
 
-    function filterStudentsList(wing) {
-      const q = (document.getElementById('st-search').value || '').toLowerCase().trim();
-      const isM = wing === 'masculina';
-      const filtered = getStudents(wing).filter(s =>
-        (s.name || '').toLowerCase().includes(q) || (s.phone || '').toLowerCase().includes(q)
-      );
-      document.getElementById('st-cards').innerHTML = studentCardsMarkup(filtered, isM ? 'eval-M' : 'eval-F', isM ? 'history-M' : 'history-F');
+    // =========================================================================
+    // ALAS SEPARADAS (MASCULINA & FEMININA): CADASTRO, FICHA E HISTÓRICO
+    // =========================================================================
+    function configureAlaView() {
+      const isMale = state.currentAla === "Masculino";
+      const badge = document.getElementById("ala-badge");
+      badge.textContent = isMale ? "ALA MASCULINA" : "ALA FEMININA";
+      badge.className = isMale
+        ? "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-blue-500/20 text-blue-300"
+        : "px-2.5 py-0.5 rounded-full text-xs font-bold uppercase bg-pink-500/20 text-pink-300";
+
+      const unitObj = state.units.find((u) => u.id === state.activeUnitId);
+      document.getElementById("ala-unit-tag").textContent = unitObj ? unitObj.name : "Unidade";
+      document.getElementById("ala-title").textContent = isMale
+        ? "Ala Masculina — Alunos & Avaliações"
+        : "Ala Feminina — Alunas & Avaliações";
+      document.getElementById("btn-new-student-label").textContent = isMale ? "Cadastrar Aluno" : "Cadastrar Aluna";
+      document.getElementById("student-sex-display").value = state.currentAla;
+
+      // Ajusta explicação da fórmula US Navy e labels das dobras cutâneas conforme sexo
+      document.getElementById("us-navy-formula-desc").textContent = isMale
+        ? "Para Homens: utiliza Altura (cm), Circunferência Abdominal (cm) e Circunferência do Pescoço (cm)."
+        : "Para Mulheres: utiliza Altura (cm), Circunferência da Cintura (cm), Circunferência do Quadril (cm) e Pescoço (cm).";
+
+      document.getElementById("fold-1-label").textContent = isMale ? "Dobra Peitoral (mm)" : "Dobra Tríceps (mm)";
+      document.getElementById("fold-2-label").textContent = isMale ? "Dobra Abdominal (mm)" : "Dobra Suprailíaca (mm)";
+      document.getElementById("fold-3-label").textContent = "Dobra Coxa (mm)";
+
+      renderStudentsList();
+      populateStudentSelects();
     }
 
-    async function saveStudentRecord(e, wing) {
+    function switchAlaSubtab(tabName) {
+      document.querySelectorAll(".ala-subtab").forEach((btn) => {
+        btn.classList.remove("bg-yellow-400", "text-zinc-950");
+        btn.classList.add("bg-zinc-900", "text-zinc-300");
+      });
+      const activeBtn = document.getElementById(`tab-${tabName}`);
+      if (activeBtn) {
+        activeBtn.classList.remove("bg-zinc-900", "text-zinc-300");
+        activeBtn.classList.add("bg-yellow-400", "text-zinc-950");
+      }
+
+      document.querySelectorAll(".ala-panel").forEach((p) => p.classList.add("hidden"));
+      document.getElementById(`panel-${tabName}`).classList.remove("hidden");
+    }
+
+    document.getElementById("tab-students-list").addEventListener("click", () => switchAlaSubtab("students-list"));
+    document.getElementById("tab-student-form").addEventListener("click", () => {
+      resetStudentForm();
+      switchAlaSubtab("student-form");
+    });
+    document.getElementById("tab-evaluation-form").addEventListener("click", () => {
+      prepareEvaluationForm();
+      switchAlaSubtab("evaluation-form");
+    });
+    document.getElementById("tab-student-history").addEventListener("click", () => {
+      switchAlaSubtab("student-history");
+      renderStudentHistory();
+    });
+
+    document.getElementById("btn-show-new-student").addEventListener("click", () => {
+      resetStudentForm();
+      switchAlaSubtab("student-form");
+    });
+    document.getElementById("btn-cancel-student").addEventListener("click", () => switchAlaSubtab("students-list"));
+
+    function resetStudentForm() {
+      document.getElementById("student-id").value = "";
+      document.getElementById("student-name").value = "";
+      document.getElementById("student-dob").value = "";
+      document.getElementById("student-phone").value = "";
+      document.getElementById("student-sex-display").value = state.currentAla;
+      document.getElementById("student-unit").value = state.activeUnitId;
+      document.getElementById("student-form-title").textContent =
+        state.currentAla === "Masculino" ? "Cadastrar Novo Aluno" : "Cadastrar Nova Aluna";
+    }
+
+    // Salvar Aluno(a) no Firestore
+    document.getElementById("student-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = document.getElementById('st-id').value;
+      const id = document.getElementById("student-id").value;
       const payload = {
-        name: document.getElementById('st-name').value.trim(),
-        sex: wing === 'masculina' ? 'M' : 'F',
-        wing,
-        birthDate: document.getElementById('st-birth').value,
-        phone: document.getElementById('st-phone').value.trim(),
-        unitId: document.getElementById('st-unit').value,
-        createdAt: document.getElementById('st-regdate').value || todayISO(),
+        name: document.getElementById("student-name").value.trim(),
+        sex: state.currentAla,
+        dob: document.getElementById("student-dob").value,
+        phone: document.getElementById("student-phone").value.trim(),
+        unitId: document.getElementById("student-unit").value,
         updatedAt: new Date().toISOString()
       };
-      if (!payload.name || !payload.birthDate || !payload.unitId) {
-        toast('Preencha nome, data de nascimento e unidade.', 'warning');
-        return;
-      }
+
       try {
         if (id) {
-          await APP_STATE.db.collection('students').doc(id).update(payload);
-          const idx = APP_STATE.students.findIndex(x => x.id === id);
-          if (idx >= 0) APP_STATE.students[idx] = { id, ...payload };
-          toast('Cadastro atualizado!', 'success');
+          await updateDoc(doc(db, "dolphin_meds_students", id), payload);
+          showToast("Cadastro atualizado com sucesso!", "success");
         } else {
-          const ref = await APP_STATE.db.collection('students').add(payload);
-          APP_STATE.students.push({ id: ref.id, ...payload });
-          APP_STATE.students.sort((a, b) => a.name.localeCompare(b.name));
-          toast('Cadastro salvo com sucesso!', 'success');
+          payload.createdAt = new Date().toISOString().split("T")[0];
+          await addDoc(collection(db, "dolphin_meds_students"), payload);
+          showToast("Cadastro realizado com sucesso!", "success");
         }
-        saveLocalRecoverySnapshot();
-        navigate(wing === 'masculina' ? 'students-M' : 'students-F');
+        resetStudentForm();
+        switchAlaSubtab("students-list");
       } catch (err) {
-        toast('Erro ao salvar: ' + err.message, 'error');
+        showToast("Erro ao salvar aluno: " + err.message, "error");
       }
-    }
+    });
 
-    function startEditStudent(id) {
-      const s = APP_STATE.students.find(x => x.id === id);
-      if (!s) return;
-      document.getElementById('st-id').value = s.id;
-      document.getElementById('st-name').value = s.name;
-      document.getElementById('st-birth').value = s.birthDate;
-      document.getElementById('st-phone').value = s.phone || '';
-      document.getElementById('st-unit').value = s.unitId;
-      document.getElementById('st-regdate').value = s.createdAt || todayISO();
-      document.getElementById('st-form-heading').innerHTML = `<i class="fa-solid fa-pen text-brand-yellow"></i> Editando: ${esc(s.name)}`;
-      document.getElementById('st-cancel-btn').classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    function renderStudentsList() {
+      const search = (document.getElementById("search-student-input").value || "").toLowerCase();
+      const filtered = state.students.filter(
+        (s) =>
+          s.sex === state.currentAla &&
+          s.unitId === state.activeUnitId &&
+          (s.name.toLowerCase().includes(search) || (s.phone || "").includes(search))
+      );
 
-    async function removeStudent(id) {
-      const s = APP_STATE.students.find(x => x.id === id);
-      if (!s) return;
-      const ok = await confirmDialog('Confirmar Exclusão', `Deseja realmente excluir o cadastro de "${s.name}"?`);
-      if (!ok) return;
-      try {
-        await APP_STATE.db.collection('students').doc(id).delete();
-        APP_STATE.students = APP_STATE.students.filter(x => x.id !== id);
-        saveLocalRecoverySnapshot();
-        toast('Cadastro excluído.', 'info');
-        navigate(s.wing === 'masculina' ? 'students-M' : 'students-F');
-      } catch (err) {
-        toast('Erro ao excluir: ' + err.message, 'error');
+      const grid = document.getElementById("students-grid");
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-zinc-900 border border-zinc-800 rounded-2xl p-8 text-center text-zinc-400 text-sm">Nenhum cadastro encontrado nesta ala/unidade.</div>`;
+        return;
       }
-    }
 
-    /* ========================================================================
-       10. FICHA ANTROPOMÉTRICA, IMC, US NAVY & DOBRAS CUTÂNEAS
-       ======================================================================== */
-    function renderEvaluation(el, wing) {
-      const isM = wing === 'masculina';
-      const students = getStudents(wing);
+      grid.innerHTML = filtered
+        .map((st) => {
+          const evalCount = state.evaluations.filter((e) => e.studentId === st.id).length;
+          const age = calculateAge(st.dob);
+          return `
+          <div class="bg-zinc-900 border border-zinc-800 hover:border-yellow-400/50 rounded-2xl p-5 flex flex-col justify-between transition">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-2">
+                <h4 class="font-bold text-white text-base leading-snug">${st.name}</h4>
+                <span class="px-2 py-0.5 rounded-md text-[11px] font-bold bg-zinc-800 text-yellow-400">${evalCount} aval.</span>
+              </div>
+              <p class="text-xs text-zinc-400">Nascimento: ${formatDateBR(st.dob)} (${age ?? "--"} anos)</p>
+              <p class="text-xs text-zinc-400 mt-0.5">Telefone: ${st.phone || "Não informado"}</p>
+            </div>
 
-      if (!students.length) {
-        el.innerHTML = `
-          <div class="bg-brand-card border border-brand-yellow/40 rounded-2xl p-6 text-center space-y-3">
-            <i class="fa-solid fa-user-plus text-3xl text-brand-yellow"></i>
-            <h3 class="font-bold text-lg text-white">Nenhum(a) ${isM ? 'aluno' : 'aluna'} cadastrado(a)</h3>
-            <p class="text-sm text-brand-muted">Cadastre primeiro o(a) ${isM ? 'aluno' : 'aluna'} na ala correspondente para lançar a avaliação.</p>
-            <button onclick="navigate('${isM ? 'students-M' : 'students-F'}')" class="px-5 py-2.5 rounded-xl bg-brand-yellow text-black font-extrabold text-sm">
-              Ir para Cadastro
-            </button>
+            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-zinc-800">
+              <button onclick="openNewEvaluationFor('${st.id}', '${st.sex}')" class="btn-yellow text-xs py-2 px-2">Avaliar</button>
+              <button onclick="openHistoryFor('${st.id}')" class="btn-dark text-xs py-2 px-2">Histórico</button>
+              <button onclick="editStudent('${st.id}')" class="btn-dark text-xs py-2 px-2">Editar</button>
+            </div>
           </div>
         `;
-        return;
+        })
+        .join("");
+    }
+
+    document.getElementById("search-student-input").addEventListener("input", renderStudentsList);
+
+    window.editStudent = function (id) {
+      const st = state.students.find((s) => s.id === id);
+      if (!st) return;
+      document.getElementById("student-id").value = st.id;
+      document.getElementById("student-name").value = st.name;
+      document.getElementById("student-dob").value = st.dob;
+      document.getElementById("student-phone").value = st.phone;
+      document.getElementById("student-unit").value = st.unitId;
+      document.getElementById("student-form-title").textContent = "Editar Cadastro";
+      switchAlaSubtab("student-form");
+    };
+
+    function populateStudentSelects() {
+      const wingStudents = state.students.filter(
+        (s) => s.sex === state.currentAla && s.unitId === state.activeUnitId
+      );
+      const opts =
+        wingStudents.length === 0
+          ? `<option value="">Cadastre um aluno primeiro</option>`
+          : wingStudents.map((s) => `<option value="${s.id}">${s.name}</option>`).join("");
+
+      document.getElementById("eval-student-select").innerHTML = opts;
+      document.getElementById("history-student-select").innerHTML = opts;
+    }
+
+    window.openNewEvaluationFor = function (studentId, sex) {
+      navigateTo(sex === "Masculino" ? "ala-masculina" : "ala-feminina");
+      switchAlaSubtab("evaluation-form");
+      prepareEvaluationForm(studentId);
+    };
+
+    window.openHistoryFor = function (studentId) {
+      switchAlaSubtab("student-history");
+      document.getElementById("history-student-select").value = studentId;
+      renderStudentHistory();
+    };
+
+    // =========================================================================
+    // FICHA ANTROPOMÉTRICA & CÁLCULOS AO VIVO
+    // =========================================================================
+    function prepareEvaluationForm(preselectStudentId = null) {
+      populateStudentSelects();
+      if (preselectStudentId) {
+        document.getElementById("eval-student-select").value = preselectStudentId;
       }
-
-      const selId = (APP_STATE.selectedEvalStudentId && students.some(s => s.id === APP_STATE.selectedEvalStudentId))
-        ? APP_STATE.selectedEvalStudentId
-        : students[0].id;
-      APP_STATE.selectedEvalStudentId = selId;
-      const st = students.find(s => s.id === selId);
-      const unitObj = APP_STATE.units.find(u => u.id === st.unitId);
-      const age = calcAge(st.birthDate, todayISO());
-
-      el.innerHTML = `
-        <form onsubmit="finalizeAssessment(event, '${wing}')" class="animate-fade-in space-y-6">
-          <!-- Dados Gerais -->
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-brand-border pb-3">
-              <h3 class="font-bold text-base text-white flex items-center gap-2">
-                <i class="fa-solid fa-id-card text-brand-yellow"></i> Dados Gerais da Ficha
-              </h3>
-              <button type="button" onclick="openAnatomyModal('${isM ? 'M' : 'F'}', '${isM ? 'abdomen' : 'waist'}')" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-brand-yellow/40 text-brand-yellow text-xs font-bold">
-                <i class="fa-solid fa-person-rays mr-1"></i> Guia Anatômico
-              </button>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">${isM ? 'Aluno' : 'Aluna'} *</label>
-                <select id="ev-student" onchange="onEvalStudentSelect(this.value, '${wing}')" required class="form-input">
-                  ${students.map(s => `<option value="${s.id}" ${s.id === selId ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nascimento / Idade</label>
-                <input type="text" id="ev-birth-info" readonly value="${fmtDateBR(st.birthDate)} ${age !== null ? `(${age} anos)` : ''}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Sexo</label>
-                <input type="text" readonly value="${isM ? 'Masculino' : 'Feminino'}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Data da Avaliação *</label>
-                <input type="date" id="ev-date" value="${todayISO()}" onchange="recalcEval('${wing}')" required class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Unidade</label>
-                <input type="text" id="ev-unit-info" readonly value="${unitObj ? esc(unitObj.name) : 'Unidade'}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Profissional Responsável</label>
-                <input type="text" readonly value="${esc(APP_STATE.profile.name)}" class="form-input" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Medidas Corporais -->
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <div class="border-b border-brand-border pb-3">
-              <h3 class="font-bold text-base text-white flex items-center gap-2">
-                <i class="fa-solid fa-ruler text-brand-yellow"></i> Medidas Corporais (Peso, Altura e Circunferências em cm)
-              </h3>
-              <p class="text-xs text-brand-muted mt-0.5">
-                Use decimais com vírgula (ex: 82,5). Campos com <span class="text-brand-yellow font-semibold">US Navy</span> alimentam o cálculo da Marinha Americana.
-              </p>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-brand-surface p-4 rounded-xl border border-brand-border">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-200 mb-1">Peso Corporal (kg) *</label>
-                <input type="text" inputmode="decimal" id="ev-weight" oninput="recalcEval('${wing}')" required class="form-input" placeholder="Ex: 78,4" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-brand-yellow mb-1">Altura (cm) * <span class="text-[10px] text-zinc-400">(IMC &amp; US Navy)</span></label>
-                <input type="text" inputmode="decimal" id="ev-height" oninput="recalcEval('${wing}')" required class="form-input" placeholder="Ex: 175,0" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-              <div>
-                <label class="block text-xs font-semibold text-brand-yellow mb-1">Pescoço (cm) <span class="text-[10px] text-zinc-400">(US Navy)</span></label>
-                <input type="text" inputmode="decimal" id="ev-neck" oninput="recalcEval('${wing}')" class="form-input" placeholder="Ex: 38,5" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Tórax (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-chest" class="form-input" placeholder="Ex: 100,0" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold ${!isM ? 'text-brand-yellow' : 'text-zinc-300'} mb-1">Cintura (cm) ${!isM ? '<span class="text-[10px] text-zinc-400">(US Navy)</span>' : ''}</label>
-                <input type="text" inputmode="decimal" id="ev-waist" oninput="recalcEval('${wing}')" class="form-input" placeholder="Ex: 74,5" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold ${isM ? 'text-brand-yellow' : 'text-zinc-300'} mb-1">Abdômen (cm) ${isM ? '<span class="text-[10px] text-zinc-400">(US Navy)</span>' : ''}</label>
-                <input type="text" inputmode="decimal" id="ev-abdomen" oninput="recalcEval('${wing}')" class="form-input" placeholder="Ex: 82,5" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold ${!isM ? 'text-brand-yellow' : 'text-zinc-300'} mb-1">Quadril (cm) ${!isM ? '<span class="text-[10px] text-zinc-400">(US Navy)</span>' : ''}</label>
-                <input type="text" inputmode="decimal" id="ev-hip" oninput="recalcEval('${wing}')" class="form-input" placeholder="Ex: 98,0" />
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3.5 pt-1">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Braço Direito (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-arm-r" class="form-input" placeholder="Ex: 35,0" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Braço Esquerdo (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-arm-l" class="form-input" placeholder="Ex: 34,8" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Coxa Direita (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-thigh-r" class="form-input" placeholder="Ex: 56,5" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Coxa Esquerda (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-thigh-l" class="form-input" placeholder="Ex: 56,0" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Panturrilha Dir. (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-calf-r" class="form-input" placeholder="Ex: 37,0" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Panturrilha Esq. (cm)</label>
-                <input type="text" inputmode="decimal" id="ev-calf-l" class="form-input" placeholder="Ex: 37,0" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Composição Corporal (% Gordura) e IMC -->
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-5">
-            <div class="border-b border-brand-border pb-3">
-              <h3 class="font-bold text-base text-white flex items-center gap-2">
-                <i class="fa-solid fa-calculator text-brand-yellow"></i> Composição Corporal (% Gordura) &amp; IMC Automático
-              </h3>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Método de Percentual de Gordura</label>
-                <select id="ev-bf-method" onchange="onBfMethodChange('${wing}')" class="form-input">
-                  <option value="us_navy" selected>Marinha Americana (US Navy — Circunferências)</option>
-                  <option value="pollock3">Adipômetro — Pollock 3 Dobras (Siri)</option>
-                  <option value="pollock7">Adipômetro — Pollock 7 Dobras (Siri)</option>
-                  <option value="faulkner4">Adipômetro — Faulkner 4 Dobras</option>
-                  <option value="manual">Registro Manual / Equipamento Externo</option>
-                  <option value="none">Não informar % de gordura</option>
-                </select>
-              </div>
-              <div id="ev-bf-hint" class="bg-brand-surface border border-brand-border rounded-xl p-3 text-xs text-zinc-300 flex items-center">
-                ${isM
-                  ? 'US Navy Masculino: usa Altura (cm), Abdômen (cm) e Pescoço (cm).'
-                  : 'US Navy Feminino: usa Altura (cm), Cintura (cm), Quadril (cm) e Pescoço (cm).'}
-              </div>
-            </div>
-
-            <div id="ev-caliper-box" class="hidden bg-brand-surface border border-brand-border rounded-xl p-4 space-y-3">
-              <p class="text-xs font-bold uppercase text-brand-yellow">Dobras Cutâneas (mm)</p>
-              <div id="ev-caliper-fields" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3"></div>
-            </div>
-
-            <div id="ev-manual-bf-box" class="hidden bg-brand-surface border border-brand-border rounded-xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-200 mb-1">% de Gordura Obtido</label>
-                <input type="text" inputmode="decimal" id="ev-bf-manual-val" oninput="recalcEval('${wing}')" class="form-input" placeholder="Ex: 16,5" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-200 mb-1">Origem / Equipamento</label>
-                <input type="text" id="ev-bf-manual-src" class="form-input" placeholder="Ex: Bioimpedância / Avaliação Externa" />
-              </div>
-            </div>
-
-            <!-- Exibição Separada: IMC vs % Gordura -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div class="bg-black/60 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span class="text-[11px] font-bold uppercase text-zinc-400 block">IMC Calculado</span>
-                  <p id="ev-live-imc" class="text-3xl font-black text-white mt-1">--</p>
-                  <span class="text-xs text-brand-muted">Peso ÷ (Altura em m)²</span>
-                </div>
-                <i class="fa-solid fa-weight-scale text-2xl text-brand-yellow"></i>
-              </div>
-
-              <div class="bg-black/60 border border-brand-yellow/40 rounded-2xl p-4 flex items-center justify-between">
-                <div>
-                  <span class="text-[11px] font-bold uppercase text-brand-yellow block">Percentual de Gordura (%GC)</span>
-                  <p id="ev-live-bf" class="text-3xl font-black text-brand-yellow mt-1">--</p>
-                  <span id="ev-live-bf-sub" class="text-xs text-zinc-300">Aguardando dados</span>
-                </div>
-                <i class="fa-solid fa-percent text-2xl text-brand-yellow"></i>
-              </div>
-            </div>
-
-            <div>
-              <label class="block text-xs font-semibold text-zinc-300 mb-1">Observações</label>
-              <textarea id="ev-notes" rows="3" class="form-input" placeholder="Observações gerais da avaliação..."></textarea>
-            </div>
-
-            <div class="pt-2 flex justify-end">
-              <button type="submit" class="w-full sm:w-auto py-4 px-8 rounded-2xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-black text-base shadow-xl shadow-brand-yellow/20 transition flex items-center justify-center gap-3">
-                <i class="fa-solid fa-circle-check text-xl"></i> FINALIZAR AVALIAÇÃO
-              </button>
-            </div>
-          </div>
-        </form>
-      `;
+      document.getElementById("eval-date").value = new Date().toISOString().split("T")[0];
+      document.getElementById("eval-pro-display").value = state.profile.name;
+      const unitObj = state.units.find((u) => u.id === state.activeUnitId);
+      document.getElementById("eval-unit-display").value = unitObj ? unitObj.name : "Unidade Matriz";
+      updateLiveCalculations();
     }
 
-    function onEvalStudentSelect(studentId, wing) {
-      APP_STATE.selectedEvalStudentId = studentId;
-      const s = APP_STATE.students.find(x => x.id === studentId);
-      if (!s) return;
-      const d = document.getElementById('ev-date').value;
-      const age = calcAge(s.birthDate, d);
-      document.getElementById('ev-birth-info').value = `${fmtDateBR(s.birthDate)} ${age !== null ? `(${age} anos)` : ''}`;
-      const u = APP_STATE.units.find(x => x.id === s.unitId);
-      document.getElementById('ev-unit-info').value = u ? u.name : 'Unidade';
-      recalcEval(wing);
-    }
+    function updateLiveCalculations() {
+      const studentId = document.getElementById("eval-student-select").value;
+      const student = state.students.find((s) => s.id === studentId);
+      const age = student ? calculateAge(student.dob) : null;
+      document.getElementById("eval-age-display").value = age ? `${age} anos` : "-- anos";
 
-    function onBfMethodChange(wing) {
-      const method = document.getElementById('ev-bf-method').value;
-      const isM = wing === 'masculina';
-      const calBox = document.getElementById('ev-caliper-box');
-      const calFields = document.getElementById('ev-caliper-fields');
-      const manBox = document.getElementById('ev-manual-bf-box');
-      const hint = document.getElementById('ev-bf-hint');
-
-      calBox.classList.add('hidden');
-      manBox.classList.add('hidden');
-
-      if (method === 'us_navy') {
-        hint.textContent = isM
-          ? 'US Navy Masculino: usa Altura (cm), Abdômen (cm) e Pescoço (cm).'
-          : 'US Navy Feminino: usa Altura (cm), Cintura (cm), Quadril (cm) e Pescoço (cm).';
-      } else if (method === 'pollock3') {
-        hint.textContent = isM
-          ? 'Pollock 3 Dobras Masculino: Peitoral, Abdominal e Coxa (mm) + Idade.'
-          : 'Pollock 3 Dobras Feminino: Tríceps, Suprailíaca e Coxa (mm) + Idade.';
-        const items = isM
-          ? [['dc-chest', 'Peitoral (mm)'], ['dc-abd', 'Abdominal (mm)'], ['dc-thigh', 'Coxa (mm)']]
-          : [['dc-tri', 'Tríceps (mm)'], ['dc-sup', 'Suprailíaca (mm)'], ['dc-thigh', 'Coxa (mm)']];
-        calFields.innerHTML = items.map(([id, lbl]) => `
-          <div><label class="block text-xs font-semibold text-zinc-300 mb-1">${lbl}</label><input type="text" inputmode="decimal" id="${id}" oninput="recalcEval('${wing}')" class="form-input" placeholder="mm" /></div>
-        `).join('');
-        calBox.classList.remove('hidden');
-      } else if (method === 'pollock7') {
-        hint.textContent = 'Pollock 7 Dobras: 7 dobras cutâneas (mm) + Idade.';
-        const items7 = [
-          ['dc-chest', 'Peitoral (mm)'], ['dc-ax', 'Axilar Média (mm)'], ['dc-tri', 'Tríceps (mm)'],
-          ['dc-sub', 'Subescapular (mm)'], ['dc-abd', 'Abdominal (mm)'], ['dc-sup', 'Suprailíaca (mm)'], ['dc-thigh', 'Coxa (mm)']
-        ];
-        calFields.innerHTML = items7.map(([id, lbl]) => `
-          <div><label class="block text-xs font-semibold text-zinc-300 mb-1">${lbl}</label><input type="text" inputmode="decimal" id="${id}" oninput="recalcEval('${wing}')" class="form-input" placeholder="mm" /></div>
-        `).join('');
-        calBox.classList.remove('hidden');
-      } else if (method === 'faulkner4') {
-        hint.textContent = 'Faulkner 4 Dobras: Tríceps, Subescapular, Suprailíaca e Abdominal (mm).';
-        const items4 = [
-          ['dc-tri', 'Tríceps (mm)'], ['dc-sub', 'Subescapular (mm)'], ['dc-sup', 'Suprailíaca (mm)'], ['dc-abd', 'Abdominal (mm)']
-        ];
-        calFields.innerHTML = items4.map(([id, lbl]) => `
-          <div><label class="block text-xs font-semibold text-zinc-300 mb-1">${lbl}</label><input type="text" inputmode="decimal" id="${id}" oninput="recalcEval('${wing}')" class="form-input" placeholder="mm" /></div>
-        `).join('');
-        calBox.classList.remove('hidden');
-      } else if (method === 'manual') {
-        hint.textContent = 'Informe o percentual obtido por equipamento ou avaliação externa.';
-        manBox.classList.remove('hidden');
+      // IMC ao vivo
+      const weight = parseFloat(document.getElementById("eval-weight").value);
+      const height = parseFloat(document.getElementById("eval-height").value);
+      const bmiRes = calculateBMI(weight, height);
+      if (bmiRes) {
+        document.getElementById("live-bmi-value").textContent = formatNumberBR(bmiRes.value, 2);
+        document.getElementById("live-bmi-class").textContent = bmiRes.classification;
       } else {
-        hint.textContent = 'Será registrado como "Não informado".';
-      }
-      recalcEval(wing);
-    }
-
-    function calculateEvalPayload(wing) {
-      const isM = wing === 'masculina';
-      const weight = parseNumBR(document.getElementById('ev-weight')?.value);
-      const heightCm = parseNumBR(document.getElementById('ev-height')?.value);
-      const neck = parseNumBR(document.getElementById('ev-neck')?.value);
-      const chest = parseNumBR(document.getElementById('ev-chest')?.value);
-      const waist = parseNumBR(document.getElementById('ev-waist')?.value);
-      const abdomen = parseNumBR(document.getElementById('ev-abdomen')?.value);
-      const hip = parseNumBR(document.getElementById('ev-hip')?.value);
-
-      let imc = null;
-      if (weight && weight > 0 && heightCm && heightCm > 0) {
-        const hm = heightCm / 100;
-        imc = Number((weight / (hm * hm)).toFixed(2));
+        document.getElementById("live-bmi-value").textContent = "--";
+        document.getElementById("live-bmi-class").textContent = "Aguardando";
       }
 
-      const method = document.getElementById('ev-bf-method')?.value || 'us_navy';
-      let bodyFat = null;
-      let methodLabel = 'Não informado';
-      let statusText = 'Aguardando medidas';
+      // Percentual de Gordura ao vivo
+      const method = document.getElementById("bf-method").value;
+      const neck = parseFloat(document.getElementById("m-neck").value);
+      const abdomen = parseFloat(document.getElementById("m-abdomen").value);
+      const waist = parseFloat(document.getElementById("m-waist").value);
+      const hip = parseFloat(document.getElementById("m-hip").value);
 
-      if (method === 'us_navy') {
-        methodLabel = 'Marinha Americana (US Navy)';
-        if (isM) {
-          if (heightCm && abdomen && neck && (abdomen - neck) > 0) {
-            const bf = 495 / (1.0324 - 0.19077 * Math.log10(abdomen - neck) + 0.15456 * Math.log10(heightCm)) - 450;
-            if (bf > 1 && bf < 75) {
-              bodyFat = Number(bf.toFixed(1));
-              statusText = 'US Navy (Altura, Abdômen, Pescoço)';
-            }
-          } else {
-            statusText = 'Requer Altura, Abdômen e Pescoço';
-          }
-        } else {
-          if (heightCm && waist && neck && hip && (waist + hip - neck) > 0) {
-            const bf = 495 / (1.29579 - 0.35004 * Math.log10(waist + hip - neck) + 0.22100 * Math.log10(heightCm)) - 450;
-            if (bf > 1 && bf < 75) {
-              bodyFat = Number(bf.toFixed(1));
-              statusText = 'US Navy (Altura, Cintura, Quadril, Pescoço)';
-            }
-          } else {
-            statusText = 'Requer Altura, Cintura, Quadril e Pescoço';
-          }
-        }
-      } else if (method === 'pollock3' || method === 'pollock7') {
-        const sId = document.getElementById('ev-student')?.value;
-        const evD = document.getElementById('ev-date')?.value;
-        const st = APP_STATE.students.find(x => x.id === sId);
-        const age = st ? calcAge(st.birthDate, evD) : null;
-        if (!age) {
-          statusText = 'Idade necessária';
-        } else if (method === 'pollock3') {
-          methodLabel = 'Jackson & Pollock 3 Dobras (Siri)';
-          const f1 = parseNumBR(document.getElementById(isM ? 'dc-chest' : 'dc-tri')?.value);
-          const f2 = parseNumBR(document.getElementById(isM ? 'dc-abd' : 'dc-sup')?.value);
-          const f3 = parseNumBR(document.getElementById('dc-thigh')?.value);
-          if (f1 && f2 && f3) {
-            const sum = f1 + f2 + f3;
-            const dc = isM
-              ? 1.10938 - 0.0008267 * sum + 0.0000016 * sum * sum - 0.0002574 * age
-              : 1.0994921 - 0.0009929 * sum + 0.0000023 * sum * sum - 0.0001392 * age;
-            bodyFat = Number(((495 / dc) - 450).toFixed(1));
-            statusText = `Soma 3 dobras: ${fmtNumBR(sum, 1)} mm`;
-          } else {
-            statusText = 'Preencha as 3 dobras';
-          }
-        } else {
-          methodLabel = 'Jackson & Pollock 7 Dobras (Siri)';
-          const vals = ['dc-chest', 'dc-ax', 'dc-tri', 'dc-sub', 'dc-abd', 'dc-sup', 'dc-thigh'].map(id => parseNumBR(document.getElementById(id)?.value));
-          if (vals.every(v => v && v > 0)) {
-            const sum = vals.reduce((a, b) => a + b, 0);
-            const dc = isM
-              ? 1.112 - 0.00043499 * sum + 0.00000055 * sum * sum - 0.00028826 * age
-              : 1.097 - 0.00046971 * sum + 0.00000056 * sum * sum - 0.00012828 * age;
-            bodyFat = Number(((495 / dc) - 450).toFixed(1));
-            statusText = `Soma 7 dobras: ${fmtNumBR(sum, 1)} mm`;
-          } else {
-            statusText = 'Preencha as 7 dobras';
-          }
-        }
-      } else if (method === 'faulkner4') {
-        methodLabel = 'Faulkner 4 Dobras';
-        const vals = ['dc-tri', 'dc-sub', 'dc-sup', 'dc-abd'].map(id => parseNumBR(document.getElementById(id)?.value));
-        if (vals.every(v => v && v > 0)) {
-          const sum = vals.reduce((a, b) => a + b, 0);
-          bodyFat = Number(((sum * 0.153) + 5.783).toFixed(1));
-          statusText = `Soma 4 dobras: ${fmtNumBR(sum, 1)} mm`;
-        } else {
-          statusText = 'Preencha as 4 dobras';
-        }
-      } else if (method === 'manual') {
-        const mv = parseNumBR(document.getElementById('ev-bf-manual-val')?.value);
-        const ms = (document.getElementById('ev-bf-manual-src')?.value || '').trim();
-        methodLabel = ms ? `Externo (${ms})` : 'Registro Manual';
-        if (mv !== null && mv >= 0 && mv <= 80) {
-          bodyFat = Number(mv.toFixed(1));
-          statusText = methodLabel;
-        } else {
-          statusText = 'Informe % de gordura';
-        }
+      let bf = null;
+      let methodLabel = "US Navy";
+
+      if (method === "us_navy") {
+        bf = calculateUSNavyBodyFat(state.currentAla, height, neck, abdomen, waist, hip);
+        methodLabel = "Marinha Americana (US Navy)";
+      } else if (method === "pollock_3") {
+        const f1 = parseFloat(document.getElementById("fold-1").value);
+        const f2 = parseFloat(document.getElementById("fold-2").value);
+        const f3 = parseFloat(document.getElementById("fold-3").value);
+        bf = calculatePollock3(state.currentAla, age, f1, f2, f3);
+        methodLabel = "Jackson & Pollock (3 Dobras)";
+      } else if (method === "manual") {
+        const manualVal = parseFloat(document.getElementById("bf-manual-input").value);
+        bf = !isNaN(manualVal) && manualVal > 0 ? manualVal : null;
+        methodLabel = "Registro Manual Externo";
       } else {
-        methodLabel = 'Não informado';
-        statusText = 'Não informado';
+        methodLabel = "Não avaliado";
       }
 
-      return {
-        weight,
-        heightCm,
-        imc,
-        bodyFat,
-        bodyFatMethod: method,
-        bodyFatMethodLabel: methodLabel,
-        statusText,
-        measurements: {
-          neck,
-          chest,
-          waist,
-          abdomen,
-          hip,
-          armR: parseNumBR(document.getElementById('ev-arm-r')?.value),
-          armL: parseNumBR(document.getElementById('ev-arm-l')?.value),
-          thighR: parseNumBR(document.getElementById('ev-thigh-r')?.value),
-          thighL: parseNumBR(document.getElementById('ev-thigh-l')?.value),
-          calfR: parseNumBR(document.getElementById('ev-calf-r')?.value),
-          calfL: parseNumBR(document.getElementById('ev-calf-l')?.value)
-        }
-      };
+      document.getElementById("live-bf-value").textContent = bf ? `${formatNumberBR(bf, 1)}%` : "--";
+      document.getElementById("live-bf-method-badge").textContent = methodLabel;
     }
 
-    function recalcEval(wing) {
-      const r = calculateEvalPayload(wing);
-      const imcEl = document.getElementById('ev-live-imc');
-      const bfEl = document.getElementById('ev-live-bf');
-      const subEl = document.getElementById('ev-live-bf-sub');
-      if (imcEl) imcEl.textContent = r.imc !== null ? `${fmtNumBR(r.imc, 2)} kg/m²` : '--';
-      if (bfEl) bfEl.textContent = r.bodyFat !== null ? `${fmtNumBR(r.bodyFat, 1)}%` : '--';
-      if (subEl) subEl.textContent = r.statusText;
-    }
+    // Alterna campos conforme método de composição corporal escolhido
+    document.getElementById("bf-method").addEventListener("change", (e) => {
+      const m = e.target.value;
+      document.getElementById("bf-us-navy-info").classList.toggle("hidden", m !== "us_navy");
+      document.getElementById("bf-pollock-fields").classList.toggle("hidden", m !== "pollock_3");
+      if (m === "pollock_3") document.getElementById("bf-pollock-fields").classList.add("grid");
+      document.getElementById("bf-manual-fields").classList.toggle("hidden", m !== "manual");
+      updateLiveCalculations();
+    });
 
-    async function finalizeAssessment(e, wing) {
+    // Listeners para atualização em tempo real dos cálculos
+    [
+      "eval-student-select",
+      "eval-weight",
+      "eval-height",
+      "m-neck",
+      "m-abdomen",
+      "m-waist",
+      "m-hip",
+      "fold-1",
+      "fold-2",
+      "fold-3",
+      "bf-manual-input"
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("input", updateLiveCalculations);
+    });
+
+    // =========================================================================
+    // FINALIZAR AVALIAÇÃO E SALVAR NO HISTÓRICO DO FIRESTORE
+    // =========================================================================
+    document.getElementById("evaluation-form").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const sId = document.getElementById('ev-student').value;
-      const date = document.getElementById('ev-date').value;
-      const notes = (document.getElementById('ev-notes').value || '').trim();
-      const st = APP_STATE.students.find(x => x.id === sId);
-      if (!st || !date) {
-        toast('Selecione o aluno(a) e a data da avaliação.', 'warning');
+      const studentId = document.getElementById("eval-student-select").value;
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) {
+        showToast("Selecione um aluno(a) válido antes de finalizar.", "error");
         return;
       }
 
-      const calc = calculateEvalPayload(wing);
-      if (!calc.weight || calc.weight <= 0 || !calc.heightCm || calc.heightCm <= 0) {
-        toast('Informe Peso (kg) e Altura (cm) válidos.', 'error');
+      const weight = parseFloat(document.getElementById("eval-weight").value);
+      const height = parseFloat(document.getElementById("eval-height").value);
+      const bmiRes = calculateBMI(weight, height);
+      if (!bmiRes) {
+        showToast("Informe peso e altura válidos para calcular o IMC.", "error");
         return;
       }
 
-      const uObj = APP_STATE.units.find(x => x.id === st.unitId) || APP_STATE.units[0] || {};
-      const record = {
-        studentId: st.id,
-        studentName: st.name,
-        studentBirthDate: st.birthDate,
-        studentAge: calcAge(st.birthDate, date),
-        sex: st.sex,
-        wing,
-        unitId: st.unitId,
-        unitName: uObj.name || "Dolphin Med's",
-        date,
-        professionalName: APP_STATE.profile.name,
-        professionalEmail: APP_STATE.profile.email,
-        weight: calc.weight,
-        heightCm: calc.heightCm,
-        imc: calc.imc,
-        bodyFat: calc.bodyFat,
-        bodyFatMethod: calc.bodyFatMethod,
-        bodyFatMethodLabel: calc.bodyFatMethodLabel,
-        measurements: calc.measurements,
-        notes: notes || 'Não informado',
+      const parseOpt = (id) => {
+        const val = parseFloat(document.getElementById(id).value);
+        return isNaN(val) ? null : val;
+      };
+
+      const measurements = {
+        neck: parseOpt("m-neck"),
+        chest: parseOpt("m-chest"),
+        waist: parseOpt("m-waist"),
+        abdomen: parseOpt("m-abdomen"),
+        hip: parseOpt("m-hip"),
+        armR: parseOpt("m-arm-r"),
+        armL: parseOpt("m-arm-l"),
+        thighR: parseOpt("m-thigh-r"),
+        thighL: parseOpt("m-thigh-l"),
+        calfR: parseOpt("m-calf-r"),
+        calfL: parseOpt("m-calf-l")
+      };
+
+      const age = calculateAge(student.dob);
+      const method = document.getElementById("bf-method").value;
+      let bodyFat = null;
+      let bodyFatMethod = "Não informado";
+
+      if (method === "us_navy") {
+        bodyFat = calculateUSNavyBodyFat(
+          student.sex,
+          height,
+          measurements.neck,
+          measurements.abdomen,
+          measurements.waist,
+          measurements.hip
+        );
+        if (bodyFat) bodyFatMethod = "Marinha Americana (US Navy)";
+      } else if (method === "pollock_3") {
+        bodyFat = calculatePollock3(student.sex, age, parseOpt("fold-1"), parseOpt("fold-2"), parseOpt("fold-3"));
+        if (bodyFat) bodyFatMethod = "Jackson & Pollock (3 Dobras)";
+      } else if (method === "manual") {
+        bodyFat = parseOpt("bf-manual-input");
+        if (bodyFat) bodyFatMethod = "Registro Manual Externo";
+      }
+
+      const unitObj = state.units.find((u) => u.id === state.activeUnitId);
+      const evalDoc = {
+        studentId: student.id,
+        studentName: student.name,
+        studentDob: student.dob,
+        sex: student.sex,
+        ageAtEval: age,
+        date: document.getElementById("eval-date").value,
+        unitId: state.activeUnitId,
+        unitName: unitObj ? unitObj.name : "Unidade Matriz",
+        professionalName: state.profile.name,
+        professionalEmail: state.profile.email,
+        weight: weight,
+        height: height,
+        bmi: Number(bmiRes.value.toFixed(2)),
+        bmiClassification: bmiRes.classification,
+        bodyFat: bodyFat ? Number(bodyFat.toFixed(1)) : null,
+        bodyFatMethod: bodyFatMethod,
+        measurements: measurements,
+        notes: document.getElementById("eval-notes").value.trim() || "Não informado",
         createdAt: new Date().toISOString()
       };
 
       try {
-        const ref = await APP_STATE.db.collection('assessments').add(record);
-        const saved = { id: ref.id, ...record };
-        APP_STATE.assessments.unshift(saved);
-        APP_STATE.assessments.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-        saveLocalRecoverySnapshot();
-        toast('Avaliação finalizada e salva no histórico!', 'success');
-        navigate(wing === 'masculina' ? 'history-M' : 'history-F', { studentId: st.id, assessmentId: saved.id });
+        const docRef = await addDoc(collection(db, "dolphin_meds_evaluations"), evalDoc);
+        showToast("Ficha antropométrica finalizada e salva com sucesso!", "success");
+        document.getElementById("evaluation-form").reset();
+        state.selectedEvalId = docRef.id;
+        openHistoryFor(student.id);
       } catch (err) {
-        toast('Erro ao salvar avaliação: ' + err.message, 'error');
+        showToast("Erro ao salvar avaliação: " + err.message, "error");
       }
-    }
+    });
 
-    /* ========================================================================
-       11. HISTÓRICO, COMPARAÇÃO DE RESULTADOS E GRÁFICOS
-       ======================================================================== */
-    function renderHistory(el, wing, selectedAssessmentId = null) {
-      const isM = wing === 'masculina';
-      const students = getStudents(wing);
+    // =========================================================================
+    // HISTÓRICO INDIVIDUAL, COMPARAÇÃO E GRÁFICO DE EVOLUÇÃO
+    // =========================================================================
+    document.getElementById("history-student-select").addEventListener("change", renderStudentHistory);
 
-      if (!students.length) {
-        el.innerHTML = `<div class="bg-brand-card border border-brand-border rounded-2xl p-8 text-center text-brand-muted">Nenhum registro nesta ala/unidade.</div>`;
+    function renderStudentHistory() {
+      const studentId = document.getElementById("history-student-select").value;
+      const timeline = document.getElementById("student-evals-timeline");
+      const detailBox = document.getElementById("selected-eval-detail");
+      const actionsBar = document.getElementById("history-actions-bar");
+
+      const studentEvals = state.evaluations
+        .filter((e) => e.studentId === studentId)
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+
+      if (studentEvals.length === 0) {
+        timeline.innerHTML = `<div class="col-span-full bg-zinc-900 border border-zinc-800 p-6 rounded-2xl text-sm text-zinc-400">Nenhuma avaliação registrada para este aluno(a).</div>`;
+        detailBox.classList.add("hidden");
+        actionsBar.classList.add("hidden");
         return;
       }
 
-      const stId = (APP_STATE.selectedHistoryStudentId && students.some(s => s.id === APP_STATE.selectedHistoryStudentId))
-        ? APP_STATE.selectedHistoryStudentId
-        : students[0].id;
-      APP_STATE.selectedHistoryStudentId = stId;
-
-      const asc = APP_STATE.assessments
-        .filter(a => a.studentId === stId)
-        .sort((a, b) => (a.date || '').localeCompare(b.date || '') || (a.createdAt || '').localeCompare(b.createdAt || ''));
-
-      const current = selectedAssessmentId
-        ? asc.find(a => a.id === selectedAssessmentId) || asc[asc.length - 1]
-        : asc[asc.length - 1];
-
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex-1">
-              <label class="block text-xs font-bold uppercase text-brand-yellow mb-1">Selecionar ${isM ? 'Aluno' : 'Aluna'}</label>
-              <select onchange="onHistoryStudentSelect(this.value, '${wing}')" class="form-input font-bold">
-                ${students.map(s => {
-                  const cnt = APP_STATE.assessments.filter(a => a.studentId === s.id).length;
-                  return `<option value="${s.id}" ${s.id === stId ? 'selected' : ''}>${esc(s.name)} (${cnt})</option>`;
-                }).join('')}
-              </select>
-            </div>
-            <button onclick="navigate('${isM ? 'eval-M' : 'eval-F'}', { studentId: '${stId}' })" class="px-5 py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-xs sm:text-sm shrink-0">
-              <i class="fa-solid fa-plus mr-1"></i> Nova Avaliação
-            </button>
-          </div>
-
-          ${!asc.length ? `
-            <div class="bg-brand-card border border-brand-border rounded-2xl p-8 text-center text-brand-muted">
-              Nenhuma avaliação registrada para este perfil.
-            </div>
-          ` : `
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-              <div class="lg:col-span-4 bg-brand-card border border-brand-border rounded-2xl p-4 space-y-2.5">
-                <h3 class="font-bold text-sm text-white border-b border-brand-border pb-2">Avaliações (${asc.length})</h3>
-                <div class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
-                  ${asc.map((a, idx) => {
-                    const active = current && a.id === current.id;
-                    return `
-                      <div onclick="navigate('${isM ? 'history-M' : 'history-F'}', { studentId: '${stId}', assessmentId: '${a.id}' })"
-                           class="p-3 rounded-xl border cursor-pointer transition ${active ? 'bg-brand-yellow/15 border-brand-yellow' : 'bg-brand-surface border-brand-border hover:border-zinc-600'}">
-                        <div class="flex justify-between items-center">
-                          <span class="text-xs font-extrabold ${active ? 'text-brand-yellow' : 'text-white'}">${idx + 1}ª Avaliação</span>
-                          <span class="text-xs text-zinc-300 font-semibold">${fmtDateBR(a.date)}</span>
-                        </div>
-                        <p class="text-[11px] text-brand-muted mt-1">
-                          Peso: <strong class="text-white">${fmtNumBR(a.weight, 1)} kg</strong> • IMC: <strong class="text-white">${fmtNumBR(a.imc, 2)}</strong>
-                          ${a.bodyFat != null ? ` • %GC: <strong class="text-brand-yellow">${fmtNumBR(a.bodyFat, 1)}%</strong>` : ''}
-                        </p>
-                      </div>
-                    `;
-                  }).join('')}
-                </div>
-              </div>
-
-              <div class="lg:col-span-8 bg-brand-card border border-brand-border rounded-2xl p-5">
-                ${renderAssessmentSheetCard(current, asc)}
-              </div>
-            </div>
-
-            ${asc.length >= 2 ? renderComparisonBlock(asc) : ''}
-          `}
-        </div>
-      `;
-
-      if (asc.length >= 2) {
-        setTimeout(() => {
-          renderComparisonRows(asc);
-          renderCharts(asc);
-        }, 40);
+      if (!state.selectedEvalId || !studentEvals.some((e) => e.id === state.selectedEvalId)) {
+        state.selectedEvalId = studentEvals[studentEvals.length - 1].id;
       }
+
+      actionsBar.classList.remove("hidden");
+      detailBox.classList.remove("hidden");
+
+      timeline.innerHTML = studentEvals
+        .map((ev, idx) => {
+          const isSelected = ev.id === state.selectedEvalId;
+          const label = idx === 0 ? "Avaliação Inicial" : `${idx + 1}ª Avaliação`;
+          return `
+          <div onclick="selectEvaluation('${ev.id}')" class="cursor-pointer rounded-2xl p-4 border transition ${
+            isSelected ? "bg-yellow-400/10 border-yellow-400" : "bg-zinc-900 border-zinc-800 hover:border-zinc-600"
+          }">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase text-yellow-400">${label}</span>
+              <span class="text-xs text-zinc-400">${formatDateBR(ev.date)}</span>
+            </div>
+            <p class="text-sm font-bold text-white">Peso: ${formatNumberBR(ev.weight, 1)} kg • IMC: ${formatNumberBR(ev.bmi, 2)}</p>
+            <p class="text-xs text-zinc-400 mt-0.5">% Gordura: ${ev.bodyFat ? formatNumberBR(ev.bodyFat, 1) + "%" : "Não informado"}</p>
+          </div>
+        `;
+        })
+        .join("");
+
+      renderComparisonAndChart(studentEvals);
     }
 
-    function onHistoryStudentSelect(stId, wing) {
-      APP_STATE.selectedHistoryStudentId = stId;
-      navigate(wing === 'masculina' ? 'history-M' : 'history-F', { studentId: stId });
-    }
+    window.selectEvaluation = function (evalId) {
+      state.selectedEvalId = evalId;
+      renderStudentHistory();
+    };
 
-    function renderAssessmentSheetCard(a, asc) {
-      if (!a) return '';
-      const ord = asc.findIndex(x => x.id === a.id) + 1;
-      const m = a.measurements || {};
-      const items = [
-        ['Pescoço', m.neck], ['Tórax', m.chest], ['Cintura', m.waist], ['Abdômen', m.abdomen],
-        ['Quadril', m.hip], ['Braço Direito', m.armR], ['Braço Esquerdo', m.armL],
-        ['Coxa Direita', m.thighR], ['Coxa Esquerda', m.thighL], ['Panturrilha Direita', m.calfR], ['Panturrilha Esquerda', m.calfL]
-      ];
-      return `
-        <div class="space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-brand-border pb-4">
-            <div>
-              <span class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-brand-yellow text-black">${ord}ª Avaliação • ${fmtDateBR(a.date)}</span>
-              <h3 class="text-lg font-extrabold text-white mt-1.5">${esc(a.studentName)}</h3>
-              <p class="text-xs text-brand-muted">Unidade: ${esc(a.unitName)} • Responsável: ${esc(a.professionalName)}</p>
-            </div>
-            <div class="flex items-center gap-2">
-              <button onclick="printSheetA4('${a.id}')" class="px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-xs sm:text-sm">
-                <i class="fa-solid fa-print mr-1"></i> IMPRIMIR FICHA
-              </button>
-              <button onclick="removeAssessment('${a.id}')" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-red-950 text-red-400 text-xs" title="Excluir">
-                <i class="fa-solid fa-trash"></i>
-              </button>
-            </div>
-          </div>
+    function renderComparisonAndChart(studentEvals) {
+      const currentIndex = studentEvals.findIndex((e) => e.id === state.selectedEvalId);
+      const currentEval = studentEvals[currentIndex];
+      const prevEval = currentIndex > 0 ? studentEvals[currentIndex - 1] : null;
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="bg-brand-surface border border-brand-border rounded-xl p-3">
-              <span class="text-[11px] text-brand-muted block">Peso</span>
-              <strong class="text-lg font-black text-white">${fmtNumBR(a.weight, 1)} kg</strong>
-            </div>
-            <div class="bg-brand-surface border border-brand-border rounded-xl p-3">
-              <span class="text-[11px] text-brand-muted block">Altura</span>
-              <strong class="text-lg font-black text-white">${fmtNumBR(a.heightCm, 1)} cm</strong>
-            </div>
-            <div class="bg-brand-surface border border-brand-border rounded-xl p-3">
-              <span class="text-[11px] text-brand-muted block">IMC</span>
-              <strong class="text-lg font-black text-white">${fmtNumBR(a.imc, 2)}</strong>
-            </div>
-            <div class="bg-brand-surface border border-brand-yellow/40 rounded-xl p-3">
-              <span class="text-[11px] text-brand-yellow block">% Gordura</span>
-              <strong class="text-lg font-black text-brand-yellow">${a.bodyFat != null ? fmtNumBR(a.bodyFat, 1) + '%' : 'Não informado'}</strong>
-            </div>
-          </div>
-
-          <p class="text-xs text-zinc-300"><strong>Método:</strong> ${esc(a.bodyFatMethodLabel || 'Não informado')}</p>
-
-          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-            ${items.map(([lbl, val]) => `
-              <div class="bg-brand-surface border border-brand-border rounded-xl px-3 py-2 flex justify-between text-xs">
-                <span class="text-zinc-400">${lbl}</span>
-                <strong class="text-white">${val != null ? fmtNumBR(val, 1) + ' cm' : 'Não informado'}</strong>
-              </div>
-            `).join('')}
-          </div>
-
-          <div class="bg-brand-surface border border-brand-border rounded-xl p-3 text-xs">
-            <span class="font-bold text-brand-yellow block mb-1">Observações:</span>
-            <p class="text-zinc-300 whitespace-pre-line">${esc(a.notes || 'Não informado')}</p>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderComparisonBlock(asc) {
-      window._cmpList = asc;
-      const iPrev = asc.length - 2;
-      const iCurr = asc.length - 1;
-      return `
-        <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-5">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-brand-border pb-3">
-            <div>
-              <h3 class="font-bold text-base text-white flex items-center gap-2">
-                <i class="fa-solid fa-code-compare text-brand-yellow"></i> Comparação de Resultados
-              </h3>
-              <p class="text-xs text-brand-muted">Indica aumento, redução ou manutenção sem juízo automático de valor.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <select id="cmp-prev" onchange="renderComparisonRows(window._cmpList)" class="form-input text-xs py-1.5">
-                ${asc.map((a, i) => `<option value="${i}" ${i === iPrev ? 'selected' : ''}>Anterior: ${i + 1}ª (${fmtDateBR(a.date)})</option>`).join('')}
-              </select>
-              <select id="cmp-curr" onchange="renderComparisonRows(window._cmpList)" class="form-input text-xs py-1.5">
-                ${asc.map((a, i) => `<option value="${i}" ${i === iCurr ? 'selected' : ''}>Atual: ${i + 1}ª (${fmtDateBR(a.date)})</option>`).join('')}
-              </select>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse text-xs sm:text-sm">
-              <thead>
-                <tr class="border-b border-brand-border text-zinc-400 text-xs uppercase">
-                  <th class="py-2 px-3">Medida</th>
-                  <th class="py-2 px-3">Anterior</th>
-                  <th class="py-2 px-3">Atual</th>
-                  <th class="py-2 px-3">Diferença</th>
-                  <th class="py-2 px-3">Variação</th>
-                </tr>
-              </thead>
-              <tbody id="cmp-tbody" class="divide-y divide-brand-border/60"></tbody>
-            </table>
-          </div>
-
-          <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-            <div class="bg-brand-surface border border-brand-border rounded-2xl p-4">
-              <h4 class="text-xs font-bold uppercase text-brand-yellow mb-3">Peso (kg) e % Gordura</h4>
-              <div class="h-60"><canvas id="cmp-chart-1"></canvas></div>
-            </div>
-            <div class="bg-brand-surface border border-brand-border rounded-2xl p-4">
-              <h4 class="text-xs font-bold uppercase text-brand-yellow mb-3">Cintura, Abdômen, Quadril e Tórax (cm)</h4>
-              <div class="h-60"><canvas id="cmp-chart-2"></canvas></div>
-            </div>
-          </div>
-        </div>
-      `;
-    }
-
-    function renderComparisonRows(asc) {
-      if (!asc || asc.length < 2) return;
-      const p = asc[parseInt(document.getElementById('cmp-prev')?.value ?? asc.length - 2, 10)];
-      const c = asc[parseInt(document.getElementById('cmp-curr')?.value ?? asc.length - 1, 10)];
-      if (!p || !c) return;
-      const pm = p.measurements || {};
-      const cm = c.measurements || {};
+      document.getElementById("comparison-subtitle").textContent = prevEval
+        ? `Comparando avaliação de ${formatDateBR(prevEval.date)} com ${formatDateBR(currentEval.date)}`
+        : `Avaliação Inicial realizada em ${formatDateBR(currentEval.date)} (sem avaliação anterior para comparar).`;
 
       const rows = [
-        ['Peso', p.weight, c.weight, 'kg', 1],
-        ['IMC', p.imc, c.imc, '', 2],
-        ['% Gordura', p.bodyFat, c.bodyFat, '%', 1],
-        ['Cintura', pm.waist, cm.waist, 'cm', 1],
-        ['Abdômen', pm.abdomen, cm.abdomen, 'cm', 1],
-        ['Quadril', pm.hip, cm.hip, 'cm', 1],
-        ['Tórax', pm.chest, cm.chest, 'cm', 1],
-        ['Braço Direito', pm.armR, cm.armR, 'cm', 1],
-        ['Braço Esquerdo', pm.armL, cm.armL, 'cm', 1],
-        ['Coxa Direita', pm.thighR, cm.thighR, 'cm', 1],
-        ['Coxa Esquerda', pm.thighL, cm.thighL, 'cm', 1],
-        ['Panturrilha Direita', pm.calfR, cm.calfR, 'cm', 1],
-        ['Panturrilha Esquerda', pm.calfL, cm.calfL, 'cm', 1]
+        { label: "Peso Corporal (kg)", prev: prevEval?.weight, curr: currentEval.weight, unit: "kg", dec: 1 },
+        { label: "IMC (kg/m²)", prev: prevEval?.bmi, curr: currentEval.bmi, unit: "", dec: 2 },
+        { label: "Percentual de Gordura (%)", prev: prevEval?.bodyFat, curr: currentEval.bodyFat, unit: "%", dec: 1 },
+        { label: "Pescoço (cm)", prev: prevEval?.measurements?.neck, curr: currentEval.measurements?.neck, unit: "cm", dec: 1 },
+        { label: "Tórax (cm)", prev: prevEval?.measurements?.chest, curr: currentEval.measurements?.chest, unit: "cm", dec: 1 },
+        { label: "Cintura (cm)", prev: prevEval?.measurements?.waist, curr: currentEval.measurements?.waist, unit: "cm", dec: 1 },
+        { label: "Abdômen (cm)", prev: prevEval?.measurements?.abdomen, curr: currentEval.measurements?.abdomen, unit: "cm", dec: 1 },
+        { label: "Quadril (cm)", prev: prevEval?.measurements?.hip, curr: currentEval.measurements?.hip, unit: "cm", dec: 1 },
+        { label: "Braço Direito (cm)", prev: prevEval?.measurements?.armR, curr: currentEval.measurements?.armR, unit: "cm", dec: 1 },
+        { label: "Braço Esquerdo (cm)", prev: prevEval?.measurements?.armL, curr: currentEval.measurements?.armL, unit: "cm", dec: 1 },
+        { label: "Coxa Direita (cm)", prev: prevEval?.measurements?.thighR, curr: currentEval.measurements?.thighR, unit: "cm", dec: 1 },
+        { label: "Coxa Esquerda (cm)", prev: prevEval?.measurements?.thighL, curr: currentEval.measurements?.thighL, unit: "cm", dec: 1 },
+        { label: "Panturrilha Direita (cm)", prev: prevEval?.measurements?.calfR, curr: currentEval.measurements?.calfR, unit: "cm", dec: 1 },
+        { label: "Panturrilha Esquerda (cm)", prev: prevEval?.measurements?.calfL, curr: currentEval.measurements?.calfL, unit: "cm", dec: 1 }
       ];
 
-      const tbody = document.getElementById('cmp-tbody');
-      if (!tbody) return;
-      tbody.innerHTML = rows.map(([lbl, v1, v2, unit, dec]) => {
-        const ok = v1 != null && v2 != null;
-        let diffTxt = '—';
-        let badge = '<span class="text-zinc-500 text-xs">Não informado</span>';
-        if (ok) {
-          const d = Number((v2 - v1).toFixed(dec));
-          if (d > 0) {
-            diffTxt = `+${fmtNumBR(d, dec)} ${unit}`;
-            badge = `<span class="px-2 py-0.5 rounded bg-brand-yellow/15 text-brand-yellow text-xs font-semibold">Aumento</span>`;
-          } else if (d < 0) {
-            diffTxt = `${fmtNumBR(d, dec)} ${unit}`;
-            badge = `<span class="px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 text-xs font-semibold">Redução</span>`;
-          } else {
-            diffTxt = `0,0 ${unit}`;
-            badge = `<span class="px-2 py-0.5 rounded bg-zinc-800 text-zinc-300 text-xs font-semibold">Igual</span>`;
+      const tbody = document.getElementById("comparison-table-body");
+      tbody.innerHTML = rows
+        .map((r) => {
+          const prevStr = r.prev !== null && r.prev !== undefined ? `${formatNumberBR(r.prev, r.dec)} ${r.unit}` : "—";
+          const currStr = r.curr !== null && r.curr !== undefined ? `${formatNumberBR(r.curr, r.dec)} ${r.unit}` : "Não informado";
+          let diffStr = "—";
+          let statusBadge = `<span class="text-xs text-zinc-500">Base</span>`;
+
+          if (r.prev !== null && r.prev !== undefined && r.curr !== null && r.curr !== undefined) {
+            const diff = Number((r.curr - r.prev).toFixed(r.dec));
+            if (diff > 0) {
+              diffStr = `+${formatNumberBR(diff, r.dec)} ${r.unit}`;
+              statusBadge = `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-blue-500/15 text-blue-300">Aumento</span>`;
+            } else if (diff < 0) {
+              diffStr = `${formatNumberBR(diff, r.dec)} ${r.unit}`;
+              statusBadge = `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-amber-500/15 text-amber-300">Redução</span>`;
+            } else {
+              diffStr = `0,0 ${r.unit}`;
+              statusBadge = `<span class="px-2 py-0.5 rounded text-xs font-semibold bg-zinc-800 text-zinc-300">Manteve</span>`;
+            }
           }
-        }
-        return `
+
+          return `
           <tr>
-            <td class="py-2 px-3 font-semibold text-white">${lbl}</td>
-            <td class="py-2 px-3 text-zinc-300">${v1 != null ? fmtNumBR(v1, dec) + ' ' + unit : 'Não informado'}</td>
-            <td class="py-2 px-3 text-white font-bold">${v2 != null ? fmtNumBR(v2, dec) + ' ' + unit : 'Não informado'}</td>
-            <td class="py-2 px-3 font-bold text-white">${diffTxt}</td>
-            <td class="py-2 px-3">${badge}</td>
+            <td class="py-2.5 px-3 font-medium text-zinc-200">${r.label}</td>
+            <td class="py-2.5 px-3 text-zinc-400">${prevStr}</td>
+            <td class="py-2.5 px-3 font-bold text-white">${currStr}</td>
+            <td class="py-2.5 px-3 font-semibold text-yellow-400">${diffStr}</td>
+            <td class="py-2.5 px-3">${statusBadge}</td>
           </tr>
         `;
-      }).join('');
-    }
+        })
+        .join("");
 
-    function renderCharts(asc) {
-      const labels = asc.map((a, i) => `${i + 1}ª (${fmtDateBR(a.date)})`);
-      const c1 = document.getElementById('cmp-chart-1');
-      if (c1) {
-        APP_STATE.charts.c1 = new Chart(c1, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: 'Peso (kg)', data: asc.map(a => a.weight), borderColor: '#FACC15', tension: 0.3, yAxisID: 'y' },
-              { label: '% Gordura', data: asc.map(a => a.bodyFat ?? null), borderColor: '#38BDF8', tension: 0.3, spanGaps: true, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#E4E4E7' } } },
-            scales: {
-              x: { ticks: { color: '#A1A1AA' }, grid: { color: '#27272A' } },
-              y: { position: 'left', ticks: { color: '#FACC15' }, grid: { color: '#27272A' } },
-              y1: { position: 'right', ticks: { color: '#38BDF8' }, grid: { drawOnChartArea: false } }
+      // Renderiza Gráfico Chart.js
+      const ctx = document.getElementById("evolution-chart").getContext("2d");
+      if (state.chartInstance) state.chartInstance.destroy();
+
+      state.chartInstance = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels: studentEvals.map((e) => formatDateBR(e.date)),
+          datasets: [
+            {
+              label: "Peso (kg)",
+              data: studentEvals.map((e) => e.weight),
+              borderColor: "#FACC15",
+              backgroundColor: "rgba(250, 204, 21, 0.15)",
+              tension: 0.3,
+              fill: true
+            },
+            {
+              label: "IMC",
+              data: studentEvals.map((e) => e.bmi),
+              borderColor: "#60A5FA",
+              tension: 0.3
+            },
+            {
+              label: "% Gordura",
+              data: studentEvals.map((e) => e.bodyFat),
+              borderColor: "#34D399",
+              tension: 0.3
             }
-          }
-        });
-      }
-      const c2 = document.getElementById('cmp-chart-2');
-      if (c2) {
-        APP_STATE.charts.c2 = new Chart(c2, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: 'Cintura', data: asc.map(a => a.measurements?.waist ?? null), borderColor: '#FACC15', tension: 0.3, spanGaps: true },
-              { label: 'Abdômen', data: asc.map(a => a.measurements?.abdomen ?? null), borderColor: '#FB923C', tension: 0.3, spanGaps: true },
-              { label: 'Quadril', data: asc.map(a => a.measurements?.hip ?? null), borderColor: '#A78BFA', tension: 0.3, spanGaps: true },
-              { label: 'Tórax', data: asc.map(a => a.measurements?.chest ?? null), borderColor: '#34D399', tension: 0.3, spanGaps: true }
-            ]
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { labels: { color: "#D4D4D8", font: { size: 11 } } }
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { labels: { color: '#E4E4E7' } } },
-            scales: {
-              x: { ticks: { color: '#A1A1AA' }, grid: { color: '#27272A' } },
-              y: { ticks: { color: '#E4E4E7' }, grid: { color: '#27272A' } }
-            }
+          scales: {
+            x: { ticks: { color: "#A1A1AA" }, grid: { color: "#27272A" } },
+            y: { ticks: { color: "#A1A1AA" }, grid: { color: "#27272A" } }
           }
-        });
-      }
+        }
+      });
     }
 
-    async function removeAssessment(id) {
-      const a = APP_STATE.assessments.find(x => x.id === id);
-      if (!a) return;
-      const ok = await confirmDialog('Excluir Avaliação', `Deseja excluir a avaliação de ${fmtDateBR(a.date)}?`);
-      if (!ok) return;
-      try {
-        await APP_STATE.db.collection('assessments').doc(id).delete();
-        APP_STATE.assessments = APP_STATE.assessments.filter(x => x.id !== id);
-        saveLocalRecoverySnapshot();
-        toast('Avaliação removida.', 'info');
-        navigate(a.wing === 'masculina' ? 'history-M' : 'history-F', { studentId: a.studentId });
-      } catch (err) {
-        toast('Erro: ' + err.message, 'error');
-      }
-    }
+    // =========================================================================
+    // IMPRESSÃO PROFISSIONAL EM FOLHA A4 BRANCA (PDF)
+    // =========================================================================
+    document.getElementById("btn-print-selected-eval").addEventListener("click", () => {
+      const ev = state.evaluations.find((e) => e.id === state.selectedEvalId);
+      if (!ev) return;
 
-    /* ========================================================================
-       12. IMPRESSÃO A4 BRANCA
-       ======================================================================== */
-    function printSheetA4(id) {
-      const a = APP_STATE.assessments.find(x => x.id === id);
-      if (!a) return;
-      const unit = APP_STATE.units.find(u => u.id === a.unitId) || APP_STATE.units[0] || {};
-      const asc = APP_STATE.assessments
-        .filter(x => x.studentId === a.studentId)
-        .sort((x, y) => (x.date || '').localeCompare(y.date || '') || (x.createdAt || '').localeCompare(y.createdAt || ''));
-      const idx = asc.findIndex(x => x.id === a.id);
-      const prev = idx > 0 ? asc[idx - 1] : null;
-      const m = a.measurements || {};
-      const pm = prev ? (prev.measurements || {}) : {};
+      const studentEvals = state.evaluations
+        .filter((e) => e.studentId === ev.studentId)
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+      const idx = studentEvals.findIndex((e) => e.id === ev.id);
+      const prev = idx > 0 ? studentEvals[idx - 1] : null;
 
-      const diff = (v1, v2, dec = 1, suf = '') => {
-        if (!prev || v1 == null || v2 == null) return '—';
-        const d = Number((v1 - v2).toFixed(dec));
-        return `${d > 0 ? '+' : ''}${fmtNumBR(d, dec)}${suf}`;
+      const cfg = state.gymConfig;
+      const unitObj = state.units.find((u) => u.id === ev.unitId);
+      const m = ev.measurements || {};
+
+      const fmtVal = (v, u = "cm") => (v !== null && v !== undefined ? `${formatNumberBR(v, 1)} ${u}` : "Não informado");
+      const fmtDiff = (curr, old, u = "cm", dec = 1) => {
+        if (curr === null || curr === undefined || old === null || old === undefined) return "—";
+        const d = Number((curr - old).toFixed(dec));
+        return d > 0 ? `+${formatNumberBR(d, dec)} ${u}` : `${formatNumberBR(d, dec)} ${u}`;
       };
 
-      const circList = [
-        ['Pescoço (cm)', m.neck, pm.neck],
-        ['Tórax (cm)', m.chest, pm.chest],
-        ['Cintura (cm)', m.waist, pm.waist],
-        ['Abdômen (cm)', m.abdomen, pm.abdomen],
-        ['Quadril (cm)', m.hip, pm.hip],
-        ['Braço Direito (cm)', m.armR, pm.armR],
-        ['Braço Esquerdo (cm)', m.armL, pm.armL],
-        ['Coxa Direita (cm)', m.thighR, pm.thighR],
-        ['Coxa Esquerda (cm)', m.thighL, pm.thighL],
-        ['Panturrilha Direita (cm)', m.calfR, pm.calfR],
-        ['Panturrilha Esquerda (cm)', m.calfL, pm.calfL]
-      ];
+      const logoHtml = cfg.logoUrl
+        ? `<img src="${cfg.logoUrl}" alt="Logo" style="height:48px; object-fit:contain;" />`
+        : `<div style="width:44px; height:44px; background:#FACC15; color:#09090B; font-weight:900; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:18pt;">DM</div>`;
 
-      document.getElementById('print-area').innerHTML = `
-        <div style="font-family: Inter, Arial, sans-serif; color: #000; background: #fff;">
-          <div class="print-header-bar" style="display:flex; justify-content:space-between; align-items:center; padding-bottom:10px; margin-bottom:14px;">
-            <div style="display:flex; align-items:center; gap:12px;">
-              ${APP_STATE.settings.logoDataUrl ? `<img src="${APP_STATE.settings.logoDataUrl}" style="width:54px;height:54px;object-fit:contain;border:1px solid #D4D4D8;border-radius:8px;padding:2px;" />` : ''}
-              <div>
-                <h1 style="margin:0;font-size:17pt;font-weight:800;">${esc(APP_STATE.settings.academyName || "Dolphin Med's")}</h1>
-                <p style="margin:2px 0 0;font-size:9pt;font-weight:700;">Unidade: ${esc(unit.name || a.unitName || APP_STATE.settings.unitName || '')}</p>
-                <p style="margin:1px 0 0;font-size:8.2pt;">
-                  ${esc(unit.address || '')} ${unit.city ? '• ' + esc(unit.city) : ''}${unit.state ? '/' + esc(unit.state) : ''}
-                  ${unit.phone ? ' • Tel: ' + esc(unit.phone) : ''}
-                </p>
-              </div>
-            </div>
-            <div style="text-align:right;">
-              <span class="print-yellow-pill" style="display:inline-block;padding:4px 10px;border-radius:6px;font-size:8pt;font-weight:700;text-transform:uppercase;">Ficha Antropométrica</span>
-              <p style="margin:4px 0 0;font-size:9pt;font-weight:700;">${idx + 1}ª Avaliação • ${fmtDateBR(a.date)}</p>
+      document.getElementById("print-area").innerHTML = `
+        <div class="print-header-bar">
+          <div style="display:flex; align-items:center; gap:12px;">
+            ${logoHtml}
+            <div>
+              <div style="font-size:15pt; font-weight:900; color:#111827;">${cfg.gymName}</div>
+              <div style="font-size:9pt; color:#4B5563;">${unitObj ? unitObj.name : cfg.unitName} • ${unitObj?.address || cfg.address} • ${unitObj?.city || cfg.city}/${unitObj?.state || cfg.state}</div>
+              <div style="font-size:8.5pt; color:#6B7280;">Tel: ${unitObj?.phone || cfg.phone}</div>
             </div>
           </div>
-
-          <div class="print-card" style="border-radius:6px;padding:9px 12px;margin-bottom:12px;font-size:9pt;">
-            <strong>Aluno(a):</strong> ${esc(a.studentName)} &nbsp;|&nbsp;
-            <strong>Sexo:</strong> ${a.sex === 'M' ? 'Masculino' : 'Feminino'} &nbsp;|&nbsp;
-            <strong>Nascimento:</strong> ${fmtDateBR(a.studentBirthDate)} (${a.studentAge ?? '—'} anos)<br/>
-            <strong>Profissional Responsável:</strong> ${esc(a.professionalName)}
+          <div style="text-align:right;">
+            <div style="font-size:11pt; font-weight:800; color:#111827;">FICHA ANTROPOMÉTRICA</div>
+            <div style="font-size:9pt; color:#4B5563;">Data: <strong>${formatDateBR(ev.date)}</strong></div>
+            <div style="font-size:8.5pt; color:#6B7280;">Ala ${ev.sex === "Masculino" ? "Masculina" : "Feminina"}</div>
           </div>
+        </div>
 
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px;text-align:center;">
-            <div class="print-card" style="border-radius:6px;padding:7px;">
-              <div style="font-size:7.5pt;font-weight:700;">PESO</div>
-              <div style="font-size:12.5pt;font-weight:800;">${fmtNumBR(a.weight, 1)} kg</div>
-              ${prev ? `<div style="font-size:7.5pt;">Dif: ${diff(a.weight, prev.weight, 1, ' kg')}</div>` : ''}
-            </div>
-            <div class="print-card" style="border-radius:6px;padding:7px;">
-              <div style="font-size:7.5pt;font-weight:700;">ALTURA</div>
-              <div style="font-size:12.5pt;font-weight:800;">${fmtNumBR(a.heightCm, 1)} cm</div>
-            </div>
-            <div class="print-card" style="border-radius:6px;padding:7px;">
-              <div style="font-size:7.5pt;font-weight:700;">IMC</div>
-              <div style="font-size:12.5pt;font-weight:800;">${fmtNumBR(a.imc, 2)}</div>
-              ${prev ? `<div style="font-size:7.5pt;">Dif: ${diff(a.imc, prev.imc, 2)}</div>` : ''}
-            </div>
-            <div class="print-card print-yellow-pill" style="border-radius:6px;padding:7px;">
-              <div style="font-size:7.5pt;font-weight:700;">% GORDURA</div>
-              <div style="font-size:12.5pt;font-weight:800;">${a.bodyFat != null ? fmtNumBR(a.bodyFat, 1) + '%' : 'Não inf.'}</div>
-              ${prev && a.bodyFat != null && prev.bodyFat != null ? `<div style="font-size:7.5pt;">Dif: ${diff(a.bodyFat, prev.bodyFat, 1, '%')}</div>` : ''}
-            </div>
-          </div>
+        <div class="print-box">
+          <div class="print-section-title">1. Identificação do Avaliado</div>
+          <table class="print-table">
+            <tr>
+              <th>Nome Completo</th>
+              <td>${ev.studentName}</td>
+              <th>Sexo</th>
+              <td>${ev.sex}</td>
+            </tr>
+            <tr>
+              <th>Data de Nascimento</th>
+              <td>${formatDateBR(ev.studentDob)} (${ev.ageAtEval ?? "--"} anos)</td>
+              <th>Profissional Responsável</th>
+              <td>${ev.professionalName}</td>
+            </tr>
+          </table>
+        </div>
 
-          <p style="font-size:8.5pt;margin:0 0 10px;"><strong>Método de Composição Corporal:</strong> ${esc(a.bodyFatMethodLabel || 'Não informado')}</p>
-
-          <table class="print-table" style="width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:12px;">
+        <div class="print-box">
+          <div class="print-section-title">2. Composição Corporal e Índices</div>
+          <table class="print-table">
             <thead>
               <tr>
-                <th style="padding:5px 8px;text-align:left;">Circunferência</th>
-                <th style="padding:5px 8px;text-align:center;">Atual</th>
-                ${prev ? `<th style="padding:5px 8px;text-align:center;">Anterior (${fmtDateBR(prev.date)})</th><th style="padding:5px 8px;text-align:center;">Diferença</th>` : ''}
+                <th>Indicador</th>
+                <th>Resultado Atual</th>
+                <th>Avaliação Anterior</th>
+                <th>Diferença</th>
               </tr>
             </thead>
             <tbody>
-              ${circList.map(([lbl, v1, v2]) => `
-                <tr>
-                  <td style="padding:4px 8px;font-weight:600;">${lbl}</td>
-                  <td style="padding:4px 8px;text-align:center;">${v1 != null ? fmtNumBR(v1, 1) + ' cm' : 'Não informado'}</td>
-                  ${prev ? `
-                    <td style="padding:4px 8px;text-align:center;">${v2 != null ? fmtNumBR(v2, 1) + ' cm' : 'Não informado'}</td>
-                    <td style="padding:4px 8px;text-align:center;font-weight:700;">${diff(v1, v2, 1, ' cm')}</td>
-                  ` : ''}
-                </tr>
-              `).join('')}
+              <tr>
+                <td><strong>Peso Corporal</strong></td>
+                <td>${formatNumberBR(ev.weight, 1)} kg</td>
+                <td>${prev ? formatNumberBR(prev.weight, 1) + " kg" : "—"}</td>
+                <td>${fmtDiff(ev.weight, prev?.weight, "kg", 1)}</td>
+              </tr>
+              <tr>
+                <td><strong>Altura</strong></td>
+                <td>${formatNumberBR(ev.height, 1)} cm</td>
+                <td>${prev ? formatNumberBR(prev.height, 1) + " cm" : "—"}</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td><strong>IMC</strong></td>
+                <td><strong>${formatNumberBR(ev.bmi, 2)} kg/m²</strong> (${ev.bmiClassification})</td>
+                <td>${prev ? formatNumberBR(prev.bmi, 2) + " kg/m²" : "—"}</td>
+                <td>${fmtDiff(ev.bmi, prev?.bmi, "", 2)}</td>
+              </tr>
+              <tr>
+                <td><strong>Percentual de Gordura</strong></td>
+                <td><strong>${ev.bodyFat ? formatNumberBR(ev.bodyFat, 1) + "%" : "Não informado"}</strong> (${ev.bodyFatMethod})</td>
+                <td>${prev?.bodyFat ? formatNumberBR(prev.bodyFat, 1) + "%" : "—"}</td>
+                <td>${fmtDiff(ev.bodyFat, prev?.bodyFat, "%", 1)}</td>
+              </tr>
             </tbody>
           </table>
+        </div>
 
-          <div class="print-card" style="border-radius:6px;padding:8px 12px;margin-bottom:28px;min-height:48px;font-size:8.8pt;">
-            <strong>Observações:</strong> ${esc(a.notes || 'Não informado')}
+        <div class="print-box">
+          <div class="print-section-title">3. Perimetria / Circunferências Corporais (cm)</div>
+          <table class="print-table">
+            <thead>
+              <tr>
+                <th>Região</th>
+                <th>Atual</th>
+                <th>Anterior</th>
+                <th>Diferença</th>
+                <th>Região</th>
+                <th>Atual</th>
+                <th>Anterior</th>
+                <th>Diferença</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Pescoço</td><td>${fmtVal(m.neck)}</td><td>${prev ? fmtVal(prev.measurements?.neck) : "—"}</td><td>${fmtDiff(m.neck, prev?.measurements?.neck)}</td>
+                <td>Tórax</td><td>${fmtVal(m.chest)}</td><td>${prev ? fmtVal(prev.measurements?.chest) : "—"}</td><td>${fmtDiff(m.chest, prev?.measurements?.chest)}</td>
+              </tr>
+              <tr>
+                <td>Cintura</td><td>${fmtVal(m.waist)}</td><td>${prev ? fmtVal(prev.measurements?.waist) : "—"}</td><td>${fmtDiff(m.waist, prev?.measurements?.waist)}</td>
+                <td>Abdômen</td><td>${fmtVal(m.abdomen)}</td><td>${prev ? fmtVal(prev.measurements?.abdomen) : "—"}</td><td>${fmtDiff(m.abdomen, prev?.measurements?.abdomen)}</td>
+              </tr>
+              <tr>
+                <td>Quadril</td><td>${fmtVal(m.hip)}</td><td>${prev ? fmtVal(prev.measurements?.hip) : "—"}</td><td>${fmtDiff(m.hip, prev?.measurements?.hip)}</td>
+                <td>Braço Dir.</td><td>${fmtVal(m.armR)}</td><td>${prev ? fmtVal(prev.measurements?.armR) : "—"}</td><td>${fmtDiff(m.armR, prev?.measurements?.armR)}</td>
+              </tr>
+              <tr>
+                <td>Braço Esq.</td><td>${fmtVal(m.armL)}</td><td>${prev ? fmtVal(prev.measurements?.armL) : "—"}</td><td>${fmtDiff(m.armL, prev?.measurements?.armL)}</td>
+                <td>Coxa Dir.</td><td>${fmtVal(m.thighR)}</td><td>${prev ? fmtVal(prev.measurements?.thighR) : "—"}</td><td>${fmtDiff(m.thighR, prev?.measurements?.thighR)}</td>
+              </tr>
+              <tr>
+                <td>Coxa Esq.</td><td>${fmtVal(m.thighL)}</td><td>${prev ? fmtVal(prev.measurements?.thighL) : "—"}</td><td>${fmtDiff(m.thighL, prev?.measurements?.thighL)}</td>
+                <td>Panturrilha Dir.</td><td>${fmtVal(m.calfR)}</td><td>${prev ? fmtVal(prev.measurements?.calfR) : "—"}</td><td>${fmtDiff(m.calfR, prev?.measurements?.calfR)}</td>
+              </tr>
+              <tr>
+                <td>Panturrilha Esq.</td><td>${fmtVal(m.calfL)}</td><td>${prev ? fmtVal(prev.measurements?.calfL) : "—"}</td><td>${fmtDiff(m.calfL, prev?.measurements?.calfL)}</td>
+                <td colspan="4"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="print-box">
+          <div class="print-section-title">4. Observações Técnicas</div>
+          <p style="font-size:9.5pt; color:#1F2937; margin:0;">${ev.notes || "Não informado"}</p>
+        </div>
+
+        <div style="margin-top:34px; display:flex; justify-content:space-between; gap:30px; page-break-inside:avoid;">
+          <div style="flex:1; text-align:center; border-top:1px solid #374151; padding-top:6px; font-size:9pt;">
+            <strong>${ev.professionalName}</strong><br/>Profissional Avaliador Responsável
           </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:30px;text-align:center;font-size:8.5pt;">
-            <div><div style="border-top:1px solid #000;padding-top:4px;font-weight:700;">${esc(a.professionalName)}</div><div>Profissional Avaliador(a)</div></div>
-            <div><div style="border-top:1px solid #000;padding-top:4px;font-weight:700;">${esc(a.studentName)}</div><div>Aluno(a)</div></div>
+          <div style="flex:1; text-align:center; border-top:1px solid #374151; padding-top:6px; font-size:9pt;">
+            <strong>${ev.studentName}</strong><br/>Assinatura do Avaliado(a)
           </div>
         </div>
       `;
 
-      setTimeout(() => window.print(), 100);
-    }
+      window.print();
+    });
 
-    /* ========================================================================
-       13. PROFISSIONAIS, UNIDADES E CONFIGURAÇÕES / BACKUP
-       ======================================================================== */
-    function renderProfessionals(el) {
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-base text-white flex items-center gap-2">
-              <i class="fa-solid fa-user-plus text-brand-yellow"></i> Autorizar / Editar Profissional (Conta Google)
-            </h3>
-            <form onsubmit="saveProf(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome Completo *</label>
-                <input type="text" id="pr-name" required class="form-input" placeholder="Nome completo" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">E-mail Google *</label>
-                <input type="email" id="pr-email" required class="form-input" placeholder="usuario@gmail.com" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Telefone</label>
-                <input type="tel" id="pr-phone" class="form-input" placeholder="(00) 90000-0000" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Função *</label>
-                <input type="text" id="pr-role-title" required class="form-input" placeholder="Ex: Avaliador / Nutricionista" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Ala Autorizada *</label>
-                <select id="pr-wing" required class="form-input">
-                  <option value="masculina">Masculina</option>
-                  <option value="feminina">Feminina</option>
-                  <option value="ambas">Ambas</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Unidade Autorizada *</label>
-                <select id="pr-unit" required class="form-input">
-                  <option value="ALL">Todas as Unidades</option>
-                  ${APP_STATE.units.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join('')}
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Perfil *</label>
-                <select id="pr-role" required class="form-input">
-                  <option value="professional">Profissional</option>
-                  <option value="admin">Administrador</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Status *</label>
-                <select id="pr-status" required class="form-input">
-                  <option value="ativo">Ativo</option>
-                  <option value="inativo">Inativo</option>
-                </select>
-              </div>
-              <div class="flex items-end">
-                <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-sm">
-                  <i class="fa-solid fa-check mr-1"></i> Salvar Profissional
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${APP_STATE.professionals.map(p => {
-              const self = p.email === APP_STATE.profile.email;
-              const u = APP_STATE.units.find(x => x.id === p.unitId);
-              return `
-                <div class="bg-brand-card border border-brand-border rounded-2xl p-4 flex flex-col justify-between gap-3">
-                  <div>
-                    <div class="flex items-start justify-between gap-2">
-                      <div>
-                        <h4 class="font-bold text-white text-sm sm:text-base">${esc(p.name)} ${self ? '<span class="text-xs text-brand-yellow">(Você)</span>' : ''}</h4>
-                        <p class="text-xs text-brand-muted">${esc(p.email)}</p>
-                      </div>
-                      <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full uppercase ${p.status === 'ativo' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400'}">${p.status}</span>
-                    </div>
-                    <p class="text-xs text-zinc-300 mt-2">
-                      Função: <strong>${esc(p.roleTitle || (p.role === 'admin' ? 'Administrador' : 'Profissional'))}</strong> •
-                      Ala: <strong class="text-brand-yellow">${esc(p.wing)}</strong> •
-                      Unidade: <strong>${p.unitId === 'ALL' ? 'Todas' : esc(u?.name || 'Unidade')}</strong>
-                    </p>
-                  </div>
-                  <div class="flex gap-2 pt-2 border-t border-brand-border">
-                    <button onclick="fillProfForm('${esc(p.email)}')" class="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold">Editar</button>
-                    ${!self ? `<button onclick="removeProf('${esc(p.email)}')" class="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-red-950 text-red-400 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    async function saveProf(e) {
-      e.preventDefault();
-      const email = document.getElementById('pr-email').value.trim().toLowerCase();
-      const payload = {
-        name: document.getElementById('pr-name').value.trim(),
-        email,
-        phone: document.getElementById('pr-phone').value.trim(),
-        roleTitle: document.getElementById('pr-role-title').value.trim(),
-        wing: document.getElementById('pr-wing').value,
-        unitId: document.getElementById('pr-unit').value,
-        role: document.getElementById('pr-role').value,
-        status: document.getElementById('pr-status').value,
-        updatedAt: new Date().toISOString()
-      };
-      try {
-        await APP_STATE.db.collection('professionals').doc(email).set(payload, { merge: true });
-        const idx = APP_STATE.professionals.findIndex(x => x.email === email);
-        if (idx >= 0) APP_STATE.professionals[idx] = { ...APP_STATE.professionals[idx], ...payload };
-        else APP_STATE.professionals.push({ id: email, ...payload });
-        saveLocalRecoverySnapshot();
-        toast('Profissional salvo!', 'success');
-        navigate('professionals');
-      } catch (err) {
-        toast('Erro: ' + err.message, 'error');
+    // =========================================================================
+    // GUIA VISUAL ANATÔMICO INTERATIVO
+    // =========================================================================
+    const anatomyGuideData = {
+      neck: {
+        title: "Circunferência do Pescoço",
+        location: "Logo abaixo da proeminência laríngea (pomo de Adão), perpendicular ao eixo longitudinal do pescoço.",
+        howto: "Passe a fita métrica ao redor do pescoço mantendo-a horizontal e nivelada na frente e atrás, sem comprimir a pele.",
+        posture: "Aluno em pé, olhar dirigido para frente (plano de Frankfurt) e ombros relaxados.",
+        errors: "Evitar que o aluno incline a cabeça para baixo ou contraia a musculatura cervical durante a leitura."
+      },
+      chest: {
+        title: "Circunferência do Tórax",
+        location: "Na altura da linha mamilar (homens) ou logo acima do busto/linha axilar média (mulheres).",
+        howto: "Envolva o tronco horizontalmente passando a fita sobre as escápulas nas costas. Faça a leitura ao final de uma expiração normal.",
+        posture: "Em pé, braços ligeiramente afastados para passar a fita e depois relaxados ao longo do corpo.",
+        errors: "Não realizar a leitura durante inspiração profunda ou com os braços elevados, pois altera o perímetro torácico."
+      },
+      waist: {
+        title: "Circunferência da Cintura",
+        location: "No ponto de menor circunferência natural do tronco, geralmente entre a última costela e a crista ilíaca.",
+        howto: "Posicione a fita horizontalmente no ponto mais estreito do abdômen superior. Leia ao final de uma expiração normal.",
+        posture: "Abdômen relaxado, pés juntos e peso distribuído igualmente entre as duas pernas.",
+        errors: "Não apertar a fita comprimindo o tecido subcutâneo e impedir que o aluno 'prenda' ou encolha a barriga."
+      },
+      abdomen: {
+        title: "Circunferência Abdominal (Usada no Método US Navy Masculino)",
+        location: "Exatamente sobre a cicatriz umbilical (umbigo), em plano perfeitamente horizontal.",
+        howto: "Contorne o abdômen na altura do umbigo verificando no espelho ou lateralmente se a fita não caiu nas costas.",
+        posture: "Postura ereta, respiração normal e musculatura abdominal completamente relaxada.",
+        errors: "Confundir cintura (ponto mais estreito) com abdômen (linha umbilical). No protocolo US Navy masculino usa-se o abdômen."
+      },
+      hip: {
+        title: "Circunferência do Quadril (Usada no Método US Navy Feminino)",
+        location: "Na região de maior protuberância posterior dos glúteos, vista lateralmente.",
+        howto: "Posicione-se ao lado do avaliado para identificar o ponto máximo dos glúteos e passe a fita horizontalmente ao redor do quadril.",
+        posture: "Pés unidos (calcanhares juntos) e glúteos relaxados.",
+        errors: "Medir com os pés afastados ou deixar a fita inclinada na parte frontal."
+      },
+      arm: {
+        title: "Circunferência do Braço (Direito e Esquerdo)",
+        location: "No ponto médio entre o acrômio (ombro) e o olécrano (cotovelo).",
+        howto: "Com o braço estendido e relaxado ao lado do corpo, envolva o braço perpendicularmente ao seu eixo.",
+        posture: "Ombros relaxados, palma da mão voltada para a coxa.",
+        errors: "Não flexionar o bíceps (exceto se o protocolo específico solicitar braço contraído)."
+      },
+      thigh: {
+        title: "Circunferência da Coxa (Direita e Esquerda)",
+        location: "Logo abaixo da prega glútea (coxa proximal) ou no ponto médio entre a prega inguinal e a patela.",
+        howto: "Passe a fita horizontalmente ao redor da coxa mantendo sempre o mesmo ponto anatômico nas reavaliações.",
+        posture: "Pés afastados na largura dos ombros, peso distribuído por igual.",
+        errors: "Transferir o peso corporal apenas para a perna medida, o que gera contração muscular."
+      },
+      calf: {
+        title: "Circunferência da Panturrilha (Direita e Esquerda)",
+        location: "No ponto de maior perímetro da perna (ventre muscular do gastrocnêmio).",
+        howto: "Deslize a fita para cima e para baixo na panturrilha até localizar a maior circunferência horizontal.",
+        posture: "Em pé, peso distribuído igualmente nos dois pés.",
+        errors: "Não realizar a medição sentado ou apoiando o pé em banco, pois altera o tônus muscular."
       }
-    }
+    };
 
-    function fillProfForm(email) {
-      const p = APP_STATE.professionals.find(x => x.email === email);
-      if (!p) return;
-      document.getElementById('pr-name').value = p.name || '';
-      document.getElementById('pr-email').value = p.email || '';
-      document.getElementById('pr-email').readOnly = true;
-      document.getElementById('pr-phone').value = p.phone || '';
-      document.getElementById('pr-role-title').value = p.roleTitle || '';
-      document.getElementById('pr-wing').value = p.wing || 'ambas';
-      document.getElementById('pr-unit').value = p.unitId || 'ALL';
-      document.getElementById('pr-role').value = p.role || 'professional';
-      document.getElementById('pr-status').value = p.status || 'ativo';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    function selectAnatomyPart(partKey) {
+      const data = anatomyGuideData[partKey];
+      if (!data) return;
 
-    async function removeProf(email) {
-      const ok = await confirmDialog('Remover Profissional', `Deseja remover ${email}?`);
-      if (!ok) return;
-      try {
-        await APP_STATE.db.collection('professionals').doc(email).delete();
-        APP_STATE.professionals = APP_STATE.professionals.filter(x => x.email !== email);
-        saveLocalRecoverySnapshot();
-        toast('Profissional removido.', 'info');
-        navigate('professionals');
-      } catch (err) {
-        toast('Erro: ' + err.message, 'error');
-      }
-    }
+      document.getElementById("guide-part-title").textContent = data.title;
+      document.getElementById("guide-part-location").textContent = data.location;
+      document.getElementById("guide-part-howto").textContent = data.howto;
+      document.getElementById("guide-part-posture").textContent = data.posture;
+      document.getElementById("guide-part-errors").textContent = data.errors;
 
-    function renderUnits(el) {
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-base text-white flex items-center gap-2">
-              <i class="fa-solid fa-building text-brand-yellow"></i> Cadastrar / Editar Unidade
-            </h3>
-            <form onsubmit="saveUnitRecord(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <input type="hidden" id="un-id" value="" />
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome da Unidade *</label>
-                <input type="text" id="un-name" required class="form-input" placeholder="Ex: Unidade Matriz" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Endereço Completo *</label>
-                <input type="text" id="un-addr" required class="form-input" placeholder="Rua, número, bairro" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Cidade *</label>
-                <input type="text" id="un-city" required class="form-input" placeholder="Cidade" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Estado (UF) *</label>
-                <input type="text" id="un-uf" maxlength="2" required class="form-input uppercase" placeholder="UF" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Telefone</label>
-                <input type="tel" id="un-phone" class="form-input" placeholder="(00) 0000-0000" />
-              </div>
-              <div class="sm:col-span-2 lg:col-span-3 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-sm">
-                  <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Unidade
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            ${APP_STATE.units.map(u => {
-              const stCount = APP_STATE.students.filter(s => s.unitId === u.id).length;
-              const evCount = APP_STATE.assessments.filter(a => a.unitId === u.id).length;
-              const prCount = APP_STATE.professionals.filter(p => p.unitId === 'ALL' || p.unitId === u.id).length;
-              return `
-                <div class="bg-brand-card border border-brand-border rounded-2xl p-5 flex flex-col justify-between gap-4">
-                  <div>
-                    <div class="flex items-center justify-between gap-2">
-                      <h4 class="font-extrabold text-white text-base">${esc(u.name)}</h4>
-                      <span class="text-xs font-bold px-2.5 py-0.5 rounded bg-brand-yellow/15 text-brand-yellow">${stCount} alunos • ${evCount} aval.</span>
-                    </div>
-                    <p class="text-xs text-zinc-300 mt-2">${esc(u.address || '')}</p>
-                    <p class="text-xs text-brand-muted mt-0.5">${esc(u.city || '')} ${u.state ? '- ' + esc(u.state) : ''} • Tel: ${esc(u.phone || 'Não informado')}</p>
-                    <p class="text-[11px] text-zinc-400 mt-2">Profissionais vinculados: <strong>${prCount}</strong></p>
-                  </div>
-                  <div class="flex gap-2 pt-3 border-t border-brand-border">
-                    <button onclick="fillUnitForm('${u.id}')" class="flex-1 py-2 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-semibold">Editar</button>
-                    ${APP_STATE.units.length > 1 ? `<button onclick="removeUnit('${u.id}')" class="py-2 px-3 rounded-xl bg-zinc-800 hover:bg-red-950 text-red-400 text-xs"><i class="fa-solid fa-trash"></i></button>` : ''}
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      `;
-    }
-
-    async function saveUnitRecord(e) {
-      e.preventDefault();
-      const id = document.getElementById('un-id').value;
-      const data = {
-        name: document.getElementById('un-name').value.trim(),
-        address: document.getElementById('un-addr').value.trim(),
-        city: document.getElementById('un-city').value.trim(),
-        state: document.getElementById('un-uf').value.trim().toUpperCase(),
-        phone: document.getElementById('un-phone').value.trim(),
-        country: APP_STATE.settings.country || 'Brasil',
-        updatedAt: new Date().toISOString()
-      };
-      try {
-        if (id) {
-          await APP_STATE.db.collection('units').doc(id).update(data);
-          const idx = APP_STATE.units.findIndex(x => x.id === id);
-          if (idx >= 0) APP_STATE.units[idx] = { id, ...data };
-          toast('Unidade atualizada!', 'success');
+      document.querySelectorAll(".anatomy-hotspot").forEach((el) => {
+        el.classList.toggle("active", el.dataset.part === partKey);
+      });
+      document.querySelectorAll(".guide-pill").forEach((btn) => {
+        if (btn.dataset.part === partKey) {
+          btn.classList.remove("bg-zinc-800", "text-zinc-300");
+          btn.classList.add("bg-yellow-400", "text-zinc-950");
         } else {
-          data.createdAt = new Date().toISOString();
-          const ref = await APP_STATE.db.collection('units').add(data);
-          APP_STATE.units.push({ id: ref.id, ...data });
-          toast('Unidade cadastrada!', 'success');
+          btn.classList.remove("bg-yellow-400", "text-zinc-950");
+          btn.classList.add("bg-zinc-800", "text-zinc-300");
         }
-        saveLocalRecoverySnapshot();
-        renderUnitDropdown();
-        navigate('units');
-      } catch (err) {
-        toast('Erro: ' + err.message, 'error');
-      }
+      });
     }
 
-    function fillUnitForm(id) {
-      const u = APP_STATE.units.find(x => x.id === id);
-      if (!u) return;
-      document.getElementById('un-id').value = u.id;
-      document.getElementById('un-name').value = u.name || '';
-      document.getElementById('un-addr').value = u.address || '';
-      document.getElementById('un-city').value = u.city || '';
-      document.getElementById('un-uf').value = u.state || '';
-      document.getElementById('un-phone').value = u.phone || '';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    document.querySelectorAll(".anatomy-hotspot, .guide-pill").forEach((el) => {
+      el.addEventListener("click", () => selectAnatomyPart(el.dataset.part));
+    });
 
-    async function removeUnit(id) {
-      const ok = await confirmDialog('Excluir Unidade', 'Deseja excluir esta unidade?');
-      if (!ok) return;
-      try {
-        await APP_STATE.db.collection('units').doc(id).delete();
-        APP_STATE.units = APP_STATE.units.filter(x => x.id !== id);
-        if (APP_STATE.activeUnit === id) APP_STATE.activeUnit = 'ALL';
-        saveLocalRecoverySnapshot();
-        renderUnitDropdown();
-        toast('Unidade excluída.', 'info');
-        navigate('units');
-      } catch (err) {
-        toast('Erro: ' + err.message, 'error');
-      }
-    }
+    document.getElementById("guide-sex-m").addEventListener("click", () => {
+      document.getElementById("svg-torso-path").setAttribute("d", "M 85 88 L 175 88 L 166 185 L 172 255 L 88 255 L 94 185 Z");
+      document.getElementById("guide-sex-m").className = "px-4 py-2 rounded-lg text-xs font-bold bg-yellow-400 text-zinc-950 transition";
+      document.getElementById("guide-sex-f").className = "px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition";
+    });
 
-    function renderSettings(el) {
-      const s = APP_STATE.settings;
-      el.innerHTML = `
-        <div class="animate-fade-in space-y-6">
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-base text-white flex items-center gap-2">
-              <i class="fa-solid fa-sliders text-brand-yellow"></i> Configuração da Academia
-            </h3>
-            <form onsubmit="saveAcademySettings(event)" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome da Academia *</label>
-                <input type="text" id="cfg-name" required value="${esc(s.academyName || "Dolphin Med's")}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Nome da Unidade Padrão *</label>
-                <input type="text" id="cfg-unit-name" required value="${esc(s.unitName || "Unidade Principal")}" class="form-input" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">País</label>
-                <input type="text" id="cfg-country" value="${esc(s.country || 'Brasil')}" class="form-input" />
-              </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-semibold text-zinc-300 mb-1">Logotipo</label>
-                <div class="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
-                  <input type="file" accept="image/*" onchange="onLogoUpload(event)" class="text-xs text-zinc-300 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-brand-yellow file:text-black" />
-                  <input type="text" id="cfg-logo" value="${esc(s.logoDataUrl || '')}" class="form-input text-xs" placeholder="URL ou imagem carregada" />
-                </div>
-              </div>
-              <div class="sm:col-span-2 flex justify-end">
-                <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-sm">
-                  <i class="fa-solid fa-floppy-disk mr-1"></i> Salvar Configurações
-                </button>
-              </div>
-            </form>
-          </div>
+    document.getElementById("guide-sex-f").addEventListener("click", () => {
+      document.getElementById("svg-torso-path").setAttribute("d", "M 92 88 L 168 88 L 156 178 L 178 255 L 82 255 L 104 178 Z");
+      document.getElementById("guide-sex-f").className = "px-4 py-2 rounded-lg text-xs font-bold bg-yellow-400 text-zinc-950 transition";
+      document.getElementById("guide-sex-m").className = "px-4 py-2 rounded-lg text-xs font-bold text-zinc-400 hover:text-white transition";
+    });
 
-          <div class="bg-brand-card border border-brand-border rounded-2xl p-5 space-y-4">
-            <h3 class="font-bold text-base text-white flex items-center gap-2">
-              <i class="fa-solid fa-database text-brand-yellow"></i> Backup, Exportação e Recuperação
-            </h3>
-            <div class="flex flex-wrap gap-3">
-              <button onclick="downloadBackup()" class="px-5 py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellowHover text-black font-extrabold text-xs sm:text-sm">
-                <i class="fa-solid fa-download mr-1"></i> Exportar Backup JSON
-              </button>
-              <label class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-bold text-xs sm:text-sm cursor-pointer">
-                <i class="fa-solid fa-upload text-brand-yellow mr-1"></i> Importar Backup JSON
-                <input type="file" accept=".json,application/json" onchange="restoreBackupFile(event)" class="hidden" />
-              </label>
-              <button onclick="restoreFromLocalSnapshot()" class="px-5 py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-xs sm:text-sm">
-                <i class="fa-solid fa-rotate-left text-brand-yellow mr-1"></i> Recuperar Cópia Local
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-    }
+    selectAnatomyPart("neck");
 
-    function onLogoUpload(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = ev => {
-        const img = new Image();
-        img.onload = () => {
-          const cv = document.createElement('canvas');
-          const max = 220;
-          let w = img.width, h = img.height;
-          if (w > max || h > max) {
-            if (w > h) { h = Math.round((h * max) / w); w = max; }
-            else { w = Math.round((w * max) / h); h = max; }
-          }
-          cv.width = w; cv.height = h;
-          cv.getContext('2d').drawImage(img, 0, 0, w, h);
-          document.getElementById('cfg-logo').value = cv.toDataURL('image/png', 0.85);
-          toast('Logo carregado. Clique em Salvar Configurações.', 'success');
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(f);
-    }
-
-    async function saveAcademySettings(e) {
+    // =========================================================================
+    // GERENCIAMENTO DE PROFISSIONAIS (ADMIN)
+    // =========================================================================
+    document.getElementById("pro-form").addEventListener("submit", async (e) => {
       e.preventDefault();
+      if (state.profile.role !== "admin") return;
+
+      const email = document.getElementById("pro-email").value.trim().toLowerCase();
       const payload = {
-        academyName: document.getElementById('cfg-name').value.trim(),
-        unitName: document.getElementById('cfg-unit-name').value.trim(),
-        country: document.getElementById('cfg-country').value.trim(),
-        logoDataUrl: document.getElementById('cfg-logo').value.trim(),
+        name: document.getElementById("pro-name").value.trim(),
+        email: email,
+        phone: document.getElementById("pro-phone").value.trim(),
+        roleTitle: document.getElementById("pro-role-title").value.trim() || "Avaliador Físico",
+        wing: document.getElementById("pro-wing").value,
+        unitId: document.getElementById("pro-unit").value,
+        status: document.getElementById("pro-status").value,
         updatedAt: new Date().toISOString()
       };
+
       try {
-        await APP_STATE.db.collection('settings').doc('dolphin_meds').set(payload, { merge: true });
-        APP_STATE.settings = { ...APP_STATE.settings, ...payload };
-        saveLocalRecoverySnapshot();
-        applyWorkspaceChrome();
-        toast('Configurações salvas!', 'success');
+        await setDoc(doc(db, "dolphin_meds_pros", email), payload);
+        showToast(`Profissional ${payload.name} salvo e autorizado!`, "success");
+        document.getElementById("pro-form").reset();
       } catch (err) {
-        toast('Erro: ' + err.message, 'error');
+        showToast("Erro ao salvar profissional: " + err.message, "error");
       }
-    }
+    });
 
-    function downloadBackup() {
-      const data = {
-        exportedAt: new Date().toISOString(),
-        project: 'dolphin-med-s',
-        settings: APP_STATE.settings,
-        units: APP_STATE.units,
-        professionals: APP_STATE.professionals,
-        students: APP_STATE.students,
-        assessments: APP_STATE.assessments
-      };
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `dolphin-meds-backup-${todayISO()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      toast('Backup JSON exportado!', 'success');
-    }
+    document.getElementById("btn-cancel-pro").addEventListener("click", () => {
+      document.getElementById("pro-form").reset();
+    });
 
-    async function applyBackupPayload(data) {
-      const db = APP_STATE.db;
-      if (data.settings) await db.collection('settings').doc('dolphin_meds').set(data.settings, { merge: true });
-      if (Array.isArray(data.units)) {
-        for (const u of data.units) {
-          const { id, ...rest } = u;
-          if (id) await db.collection('units').doc(id).set(rest, { merge: true });
-        }
-      }
-      if (Array.isArray(data.professionals)) {
-        for (const p of data.professionals) {
-          if (p.email) await db.collection('professionals').doc(p.email.toLowerCase()).set(p, { merge: true });
-        }
-      }
-      if (Array.isArray(data.students)) {
-        for (const s of data.students) {
-          const { id, ...rest } = s;
-          if (id) await db.collection('students').doc(id).set(rest, { merge: true });
-        }
-      }
-      if (Array.isArray(data.assessments)) {
-        for (const a of data.assessments) {
-          const { id, ...rest } = a;
-          if (id) await db.collection('assessments').doc(id).set(rest, { merge: true });
-        }
-      }
-      await loadCloudWorkspace();
-      applyWorkspaceChrome();
-      toast('Dados restaurados com sucesso!', 'success');
-      navigate('dashboard');
-    }
-
-    async function restoreBackupFile(e) {
-      const f = e.target.files[0];
-      if (!f) return;
-      const ok = await confirmDialog('Restaurar Backup', 'Deseja importar e restaurar este arquivo JSON para o Firestore?');
-      if (!ok) return;
-      const reader = new FileReader();
-      reader.onload = async ev => {
-        try {
-          await applyBackupPayload(JSON.parse(ev.target.result));
-        } catch (err) {
-          toast('Falha ao importar: ' + err.message, 'error');
-        }
-      };
-      reader.readAsText(f);
-    }
-
-    async function restoreFromLocalSnapshot() {
-      const raw = localStorage.getItem(BACKUP_SNAPSHOT_KEY);
-      if (!raw) {
-        toast('Nenhuma cópia local disponível.', 'warning');
+    function renderProsList() {
+      const container = document.getElementById("pros-list");
+      if (state.pros.length === 0) {
+        container.innerHTML = `<div class="bg-zinc-900 border border-zinc-800 p-6 rounded-2xl text-sm text-zinc-400">Nenhum profissional colaborador cadastrado ainda.</div>`;
         return;
       }
-      const ok = await confirmDialog('Recuperar Cópia Local', 'Deseja sincronizar a cópia local salva neste dispositivo para o Firestore?');
+
+      container.innerHTML = state.pros
+        .map((p) => {
+          const unitObj = state.units.find((u) => u.id === p.unitId);
+          return `
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <h4 class="font-bold text-white">${p.name}</h4>
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase ${
+                  p.status === "ativo" ? "bg-emerald-500/20 text-emerald-300" : "bg-red-500/20 text-red-300"
+                }">${p.status}</span>
+              </div>
+              <p class="text-xs text-yellow-400 font-medium">${p.email}</p>
+              <p class="text-xs text-zinc-400 mt-1">Função: ${p.roleTitle || "Avaliador"} • Ala: <strong>${p.wing.toUpperCase()}</strong> • Unidade: ${
+            p.unitId === "all" ? "Todas" : unitObj?.name || p.unitId
+          }</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="editPro('${p.email}')" class="btn-dark text-xs py-1.5 px-3">Editar</button>
+              <button onclick="deletePro('${p.email}')" class="btn-dark text-xs py-1.5 px-3 text-red-300 hover:border-red-500/40">Remover</button>
+            </div>
+          </div>
+        `;
+        })
+        .join("");
+    }
+
+    window.editPro = function (email) {
+      const p = state.pros.find((item) => item.email === email);
+      if (!p) return;
+      document.getElementById("pro-name").value = p.name;
+      document.getElementById("pro-email").value = p.email;
+      document.getElementById("pro-phone").value = p.phone || "";
+      document.getElementById("pro-role-title").value = p.roleTitle || "";
+      document.getElementById("pro-wing").value = p.wing;
+      document.getElementById("pro-unit").value = p.unitId;
+      document.getElementById("pro-status").value = p.status;
+    };
+
+    window.deletePro = async function (email) {
+      const ok = await showConfirmModal("Remover Profissional", `Deseja remover o acesso de ${email}?`);
       if (!ok) return;
       try {
-        await applyBackupPayload(JSON.parse(raw));
+        await deleteDoc(doc(db, "dolphin_meds_pros", email));
+        showToast("Profissional removido.", "info");
       } catch (err) {
-        toast('Erro na recuperação: ' + err.message, 'error');
+        showToast("Erro ao remover: " + err.message, "error");
       }
+    };
+
+    // =========================================================================
+    // CADASTRO DE UNIDADES (ADMIN)
+    // =========================================================================
+    document.getElementById("unit-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.profile.role !== "admin") return;
+
+      const id = document.getElementById("unit-id").value;
+      const payload = {
+        name: document.getElementById("unit-name").value.trim(),
+        address: document.getElementById("unit-address").value.trim(),
+        city: document.getElementById("unit-city").value.trim(),
+        state: document.getElementById("unit-state").value.trim().toUpperCase(),
+        phone: document.getElementById("unit-phone").value.trim()
+      };
+
+      try {
+        if (id) {
+          await updateDoc(doc(db, "dolphin_meds_units", id), payload);
+        } else {
+          await addDoc(collection(db, "dolphin_meds_units"), payload);
+        }
+        document.getElementById("unit-form").reset();
+        document.getElementById("unit-id").value = "";
+        showToast("Unidade salva com sucesso!", "success");
+      } catch (err) {
+        showToast("Erro ao salvar unidade: " + err.message, "error");
+      }
+    });
+
+    function renderUnitsList() {
+      const container = document.getElementById("units-list");
+      container.innerHTML = state.units
+        .map((u) => {
+          const stCount = state.students.filter((s) => s.unitId === u.id).length;
+          const evCount = state.evaluations.filter((e) => e.unitId === u.id).length;
+          return `
+          <div class="bg-zinc-900 border border-zinc-800 p-5 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h4 class="font-bold text-white text-base">${u.name}</h4>
+              <p class="text-xs text-zinc-400">${u.address} • ${u.city}/${u.state} • ${u.phone}</p>
+              <p class="text-xs text-yellow-400 mt-1 font-semibold">${stCount} alunos • ${evCount} avaliações</p>
+            </div>
+            <div class="flex gap-2">
+              <button onclick="editUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Editar</button>
+            </div>
+          </div>
+        `;
+        })
+        .join("");
     }
 
-    /* ========================================================================
-       14. MODAL DE REGRAS FIRESTORE
-       ======================================================================== */
-    function openRulesModal() {
-      document.getElementById('rules-modal').classList.remove('hidden');
+    window.editUnit = function (id) {
+      const u = state.units.find((item) => item.id === id);
+      if (!u) return;
+      document.getElementById("unit-id").value = u.id;
+      document.getElementById("unit-name").value = u.name;
+      document.getElementById("unit-address").value = u.address;
+      document.getElementById("unit-city").value = u.city;
+      document.getElementById("unit-state").value = u.state;
+      document.getElementById("unit-phone").value = u.phone;
+    };
+
+    // =========================================================================
+    // CONFIGURAÇÕES DA ACADEMIA & BACKUP JSON
+    // =========================================================================
+    function fillSettingsForm() {
+      const c = state.gymConfig;
+      document.getElementById("cfg-gym-name").value = c.gymName || "";
+      document.getElementById("cfg-unit-name").value = c.unitName || "";
+      document.getElementById("cfg-logo-url").value = c.logoUrl || "";
+      document.getElementById("cfg-address").value = c.address || "";
+      document.getElementById("cfg-city").value = c.city || "";
+      document.getElementById("cfg-state").value = c.state || "";
+      document.getElementById("cfg-country").value = c.country || "Brasil";
+      document.getElementById("cfg-phone").value = c.phone || "";
     }
 
-    function closeRulesModal() {
-      document.getElementById('rules-modal').classList.add('hidden');
+    document.getElementById("gym-settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (state.profile.role !== "admin") return;
+
+      const payload = {
+        gymName: document.getElementById("cfg-gym-name").value.trim(),
+        unitName: document.getElementById("cfg-unit-name").value.trim(),
+        logoUrl: document.getElementById("cfg-logo-url").value.trim(),
+        address: document.getElementById("cfg-address").value.trim(),
+        city: document.getElementById("cfg-city").value.trim(),
+        state: document.getElementById("cfg-state").value.trim().toUpperCase(),
+        country: document.getElementById("cfg-country").value.trim(),
+        phone: document.getElementById("cfg-phone").value.trim()
+      };
+
+      try {
+        await setDoc(doc(db, "dolphin_meds_meta", "gym_config"), payload);
+        showToast("Configurações da academia atualizadas!", "success");
+      } catch (err) {
+        showToast("Erro ao salvar configurações: " + err.message, "error");
+      }
+    });
+
+    // Exportar Backup JSON
+    document.getElementById("btn-export-backup").addEventListener("click", () => {
+      const backupData = {
+        exportedAt: new Date().toISOString(),
+        platform: "Dolphin Med's",
+        gymConfig: state.gymConfig,
+        units: state.units,
+        pros: state.pros,
+        students: state.students,
+        evaluations: state.evaluations
+      };
+      const blob = new Blob([JSON.stringify(backupData, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `dolphin_meds_backup_${new Date().toISOString().split("T")[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup JSON exportado com sucesso!", "success");
+    });
+
+    // Importar / Restaurar Backup JSON
+    document.getElementById("input-import-backup").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const ok = await showConfirmModal(
+        "Restaurar Backup",
+        "Deseja importar os dados deste arquivo JSON para o banco de dados na nuvem?"
+      );
+      if (!ok) {
+        e.target.value = "";
+        return;
+      }
+
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+
+        if (data.gymConfig) await setDoc(doc(db, "dolphin_meds_meta", "gym_config"), data.gymConfig);
+        if (Array.isArray(data.units)) {
+          for (const u of data.units) await setDoc(doc(db, "dolphin_meds_units", u.id), u);
+        }
+        if (Array.isArray(data.pros)) {
+          for (const p of data.pros) await setDoc(doc(db, "dolphin_meds_pros", p.email), p);
+        }
+        if (Array.isArray(data.students)) {
+          for (const s of data.students) await setDoc(doc(db, "dolphin_meds_students", s.id), s);
+        }
+        if (Array.isArray(data.evaluations)) {
+          for (const ev of data.evaluations) await setDoc(doc(db, "dolphin_meds_evaluations", ev.id), ev);
+        }
+
+        showToast("Backup restaurado com sucesso!", "success");
+      } catch (err) {
+        showToast("Arquivo de backup inválido: " + err.message, "error");
+      }
+      e.target.value = "";
+    });
+
+    function refreshAllViews() {
+      refreshDashboard();
+      renderStudentsList();
+      populateStudentSelects();
+      renderUnitsList();
     }
 
-    function copyRulesText() {
-      const txt = document.getElementById('rules-pre-code').textContent;
-      const ta = document.createElement('textarea');
-      ta.value = txt;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand('copy');
-      ta.remove();
-      toast('Regras permanentes copiadas!', 'success');
-    }
-
-    /* ========================================================================
-       15. INICIALIZAÇÃO
-       ======================================================================== */
-    window.addEventListener('DOMContentLoaded', initDolphinFirebase);
+    // Inicializa ícones e seleciona aba inicial
+    lucide.createIcons();
+    document.querySelector('.nav-btn[data-view="dashboard"]').classList.add("bg-zinc-800", "text-yellow-400");
   </script>
 </body>
 </html>
