@@ -2388,11 +2388,22 @@ service cloud.firestore {
             </div>
             <p class="text-sm font-bold text-white">Peso: ${formatNumberBR(ev.weight, 1)} kg • IMC: ${formatNumberBR(ev.bmi, 2)}</p>
             <p class="text-xs text-zinc-400 mt-0.5">% Gordura: ${ev.bodyFat ? formatNumberBR(ev.bodyFat, 1) + "%" : "Não informado"}</p>
+            <div class="flex items-center justify-end gap-2 mt-3 pt-2 border-t border-zinc-800/80" onclick="event.stopPropagation()">
+              <button type="button" onclick="copyEvaluationById('${ev.id}')" class="btn-dark text-[11px] py-1 px-2.5">
+                <i data-lucide="copy" class="w-3 h-3"></i>
+                <span>Copiar</span>
+              </button>
+              <button type="button" onclick="deleteEvaluationById('${ev.id}')" class="btn-dark text-[11px] py-1 px-2.5 text-red-300 hover:border-red-500/40">
+                <i data-lucide="trash-2" class="w-3 h-3"></i>
+                <span>Excluir</span>
+              </button>
+            </div>
           </div>
         `;
         })
         .join("");
 
+      lucide.createIcons();
       renderComparisonAndChart(studentEvals);
     }
 
@@ -2906,14 +2917,10 @@ service cloud.firestore {
               <p class="text-xs text-zinc-400">${u.address} • ${u.city}/${u.state} • ${u.phone}</p>
               <p class="text-xs text-yellow-400 mt-1 font-semibold">${stCount} alunos • ${evCount} avaliações</p>
             </div>
-            <div class="flex gap-2">
-              <button onclick="editUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Editar</button>
-              <button onclick="copyUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Copiar</button>
-              ${
-                u.id !== "matriz"
-                  ? `<button onclick="deleteUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3 text-red-300 hover:border-red-500/40">Excluir</button>`
-                  : ""
-              }
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="editUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Editar</button>
+              <button type="button" onclick="copyUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Copiar</button>
+              <button type="button" onclick="deleteUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3 text-red-300 hover:border-red-500/40">Excluir</button>
             </div>
           </div>
         `;
@@ -2955,10 +2962,6 @@ service cloud.firestore {
 
     window.deleteUnit = async function (id) {
       if (state.profile.role !== "admin") return;
-      if (id === "matriz") {
-        showToast("A Unidade Matriz não pode ser excluída.", "warning");
-        return;
-      }
 
       const u = state.units.find((item) => item.id === id);
       const ok = await showConfirmModal(
@@ -2970,7 +2973,10 @@ service cloud.firestore {
       try {
         await deleteDoc(doc(db, "dolphin_meds_units", id));
         if (state.activeUnitId === id) {
-          handleUnitChange("matriz");
+          const fallbackUnit = state.units.find((item) => item.id !== id);
+          if (fallbackUnit) {
+            handleUnitChange(fallbackUnit.id);
+          }
         }
         showToast("Unidade excluída com sucesso!", "info");
       } catch (err) {
@@ -2978,9 +2984,8 @@ service cloud.firestore {
       }
     };
 
-    // Copiar ficha antropométrica selecionada (resumo formatado + duplicação no histórico)
-    document.getElementById("btn-copy-selected-eval").addEventListener("click", async () => {
-      const ev = state.evaluations.find((e) => e.id === state.selectedEvalId);
+    async function copyEvaluationById(evalId) {
+      const ev = state.evaluations.find((e) => e.id === evalId);
       if (!ev) return;
 
       const m = ev.measurements || {};
@@ -3014,11 +3019,10 @@ service cloud.firestore {
       } catch (err) {
         showToast("Erro ao copiar ficha: " + err.message, "error");
       }
-    });
+    }
 
-    // Excluir ficha antropométrica selecionada
-    document.getElementById("btn-delete-selected-eval").addEventListener("click", async () => {
-      const ev = state.evaluations.find((e) => e.id === state.selectedEvalId);
+    async function deleteEvaluationById(evalId) {
+      const ev = state.evaluations.find((e) => e.id === evalId);
       if (!ev) return;
 
       const ok = await showConfirmModal(
@@ -3029,12 +3033,29 @@ service cloud.firestore {
 
       try {
         await deleteDoc(doc(db, "dolphin_meds_evaluations", ev.id));
-        state.selectedEvalId = null;
+        if (state.selectedEvalId === ev.id) {
+          state.selectedEvalId = null;
+        }
         showToast("Ficha excluída com sucesso!", "info");
         renderStudentHistory();
       } catch (err) {
         showToast("Erro ao excluir ficha: " + err.message, "error");
       }
+    }
+
+    window.copyEvaluationById = copyEvaluationById;
+    window.deleteEvaluationById = deleteEvaluationById;
+
+    // Copiar ficha antropométrica selecionada (resumo formatado + duplicação no histórico)
+    document.getElementById("btn-copy-selected-eval").addEventListener("click", async () => {
+      if (!state.selectedEvalId) return;
+      await copyEvaluationById(state.selectedEvalId);
+    });
+
+    // Excluir ficha antropométrica selecionada
+    document.getElementById("btn-delete-selected-eval").addEventListener("click", async () => {
+      if (!state.selectedEvalId) return;
+      await deleteEvaluationById(state.selectedEvalId);
     });
 
     // Exportar Backup JSON
