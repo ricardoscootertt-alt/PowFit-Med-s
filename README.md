@@ -1364,7 +1364,10 @@ service cloud.firestore {
        FIREBASE SDK + LÓGICA COMPLETA DA PLATAFORMA DOLPHIN MED'S
        ========================================================================= -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    // npm install firebase
+    import { initializeApp } from "firebase/app";
+    // TODO: Add SDKs for Firebase products that you want to use
+    // https://firebase.google.com/docs/web/setup#available-libraries
     import {
       getAuth,
       GoogleAuthProvider,
@@ -1373,7 +1376,7 @@ service cloud.firestore {
       getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    } from "firebase/auth";
     import {
       getFirestore,
       doc,
@@ -1384,9 +1387,9 @@ service cloud.firestore {
       deleteDoc,
       collection,
       onSnapshot
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    } from "firebase/firestore";
 
-    // Configuração Oficial do Projeto Dolphin Med's
+    // Your web app's Firebase configuration
     const firebaseConfig = {
       apiKey: "AIzaSyBq3x-XDb1P27M_ag9Uuer5CC5xUCyDi5k",
       authDomain: "dolphin-med-s.firebaseapp.com",
@@ -1396,7 +1399,7 @@ service cloud.firestore {
       appId: "1:1097186333453:web:2a34659e2265fa6ad51644"
     };
 
-    // Inicializa Firebase
+    // Initialize Firebase
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
@@ -2160,15 +2163,29 @@ service cloud.firestore {
               <p class="text-xs text-zinc-400 mt-0.5">Telefone: ${st.phone || "Não informado"}</p>
             </div>
 
-            <div class="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-zinc-800">
-              <button onclick="openNewEvaluationFor('${st.id}', '${st.sex}')" class="btn-yellow text-xs py-2 px-2">Avaliar</button>
-              <button onclick="openHistoryFor('${st.id}')" class="btn-dark text-xs py-2 px-2">Histórico</button>
-              <button onclick="editStudent('${st.id}')" class="btn-dark text-xs py-2 px-2">Editar</button>
+            <div class="space-y-2 mt-4 pt-3 border-t border-zinc-800">
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="openNewEvaluationFor('${st.id}', '${st.sex}')" class="btn-yellow text-xs py-2 px-2">Avaliar</button>
+                <button type="button" onclick="openHistoryFor('${st.id}')" class="btn-dark text-xs py-2 px-2">Histórico</button>
+                <button type="button" onclick="editStudent('${st.id}')" class="btn-dark text-xs py-2 px-2">Editar</button>
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="copyStudentById('${st.id}')" class="btn-dark text-xs py-1.5 px-2">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Copiar</span>
+                </button>
+                <button type="button" onclick="deleteStudentById('${st.id}')" class="btn-dark text-xs py-1.5 px-2 text-red-300 hover:border-red-500/40">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>Excluir</span>
+                </button>
+              </div>
             </div>
           </div>
         `;
         })
         .join("");
+
+      lucide.createIcons();
     }
 
     document.getElementById("search-student-input").addEventListener("input", renderStudentsList);
@@ -2183,6 +2200,50 @@ service cloud.firestore {
       document.getElementById("student-unit").value = st.unitId;
       document.getElementById("student-form-title").textContent = "Editar Cadastro";
       switchAlaSubtab("student-form");
+    };
+
+    window.copyStudentById = async function (id) {
+      const st = state.students.find((s) => s.id === id);
+      if (!st) return;
+
+      const copyPayload = {
+        name: `${st.name} (Cópia)`,
+        sex: st.sex,
+        dob: st.dob || "",
+        phone: st.phone || "",
+        unitId: st.unitId || state.activeUnitId,
+        createdAt: new Date().toISOString().split("T")[0],
+        updatedAt: new Date().toISOString()
+      };
+
+      try {
+        await addDoc(collection(db, "dolphin_meds_students"), copyPayload);
+        showToast("Cadastro copiado com sucesso!", "success");
+      } catch (err) {
+        showToast("Erro ao copiar cadastro: " + err.message, "error");
+      }
+    };
+
+    window.deleteStudentById = async function (id) {
+      const st = state.students.find((s) => s.id === id);
+      if (!st) return;
+
+      const ok = await showConfirmModal(
+        "Excluir Cadastro",
+        `Deseja realmente excluir "${st.name}"? As avaliações vinculadas a este cadastro também serão removidas.`
+      );
+      if (!ok) return;
+
+      try {
+        const linkedEvals = state.evaluations.filter((e) => e.studentId === id);
+        for (const ev of linkedEvals) {
+          await deleteDoc(doc(db, "dolphin_meds_evaluations", ev.id));
+        }
+        await deleteDoc(doc(db, "dolphin_meds_students", id));
+        showToast("Cadastro excluído com sucesso!", "info");
+      } catch (err) {
+        showToast("Erro ao excluir cadastro: " + err.message, "error");
+      }
     };
 
     function populateStudentSelects() {
