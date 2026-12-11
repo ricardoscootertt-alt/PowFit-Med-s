@@ -674,20 +674,8 @@
               </h3>
               <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Selecionar Aluno(a) *</label>
-                  <select id="eval-student-select" required class="dm-input"></select>
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Data da Avaliação *</label>
-                  <input id="eval-date" type="date" required class="dm-input" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Idade Calculada</label>
-                  <input id="eval-age-display" type="text" readonly placeholder="-- anos" class="dm-input bg-zinc-950 text-zinc-300" />
-                </div>
-                <div>
-                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Profissional Responsável</label>
-                  <input id="eval-pro-display" type="text" readonly class="dm-input bg-zinc-950 text-zinc-300" />
+                  <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Profissional Responsável *</label>
+                  <select id="eval-pro-select" required class="dm-input"></select>
                 </div>
                 <div>
                   <label class="block text-xs font-bold uppercase text-zinc-400 mb-1.5">Unidade</label>
@@ -1754,6 +1742,7 @@ service cloud.firestore {
       const unsubPros = onSnapshot(collection(db, "dolphin_meds_pros"), (snap) => {
         state.pros = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
         renderProsList();
+        populateProfessionalSelect();
         refreshDashboard();
       });
 
@@ -2124,13 +2113,52 @@ service cloud.firestore {
     // =========================================================================
     // FICHA ANTROPOMÉTRICA & CÁLCULOS AO VIVO
     // =========================================================================
+    function populateProfessionalSelect(selectedName = null) {
+      const selectEl = document.getElementById("eval-pro-select");
+      if (!selectEl) return;
+
+      // Monta lista única com profissionais ativos cadastrados + usuário logado / administrador
+      const optionsMap = new Map();
+
+      if (state.profile) {
+        optionsMap.set(state.profile.email.toLowerCase(), {
+          name: state.profile.name,
+          email: state.profile.email.toLowerCase(),
+          roleTitle: state.profile.role === "admin" ? "Administrador Principal" : "Avaliador"
+        });
+      }
+
+      state.pros
+        .filter((p) => p.status === "ativo")
+        .forEach((p) => {
+          const key = (p.email || p.id || p.name).toLowerCase();
+          if (!optionsMap.has(key)) {
+            optionsMap.set(key, {
+              name: p.name,
+              email: key,
+              roleTitle: p.roleTitle || "Avaliador Físico"
+            });
+          }
+        });
+
+      const list = Array.from(optionsMap.values());
+      selectEl.innerHTML = list
+        .map((item) => `<option value="${item.name}">${item.name} (${item.roleTitle})</option>`)
+        .join("");
+
+      const defaultName = selectedName || (state.profile ? state.profile.name : "");
+      if (defaultName && Array.from(selectEl.options).some((opt) => opt.value === defaultName)) {
+        selectEl.value = defaultName;
+      }
+    }
+
     function prepareEvaluationForm(preselectStudentId = null) {
       populateStudentSelects();
+      populateProfessionalSelect();
       if (preselectStudentId) {
         document.getElementById("eval-student-select").value = preselectStudentId;
       }
       document.getElementById("eval-date").value = new Date().toISOString().split("T")[0];
-      document.getElementById("eval-pro-display").value = state.profile.name;
       const unitObj = state.units.find((u) => u.id === state.activeUnitId);
       document.getElementById("eval-unit-display").value = unitObj ? unitObj.name : "Unidade Matriz";
       updateLiveCalculations();
@@ -2272,6 +2300,10 @@ service cloud.firestore {
       }
 
       const unitObj = state.units.find((u) => u.id === state.activeUnitId);
+      const selectedProName =
+        document.getElementById("eval-pro-select").value || state.profile.name;
+      const selectedProObj = state.pros.find((p) => p.name === selectedProName);
+
       const evalDoc = {
         studentId: student.id,
         studentName: student.name,
@@ -2281,8 +2313,8 @@ service cloud.firestore {
         date: document.getElementById("eval-date").value,
         unitId: state.activeUnitId,
         unitName: unitObj ? unitObj.name : "Unidade Matriz",
-        professionalName: state.profile.name,
-        professionalEmail: state.profile.email,
+        professionalName: selectedProName,
+        professionalEmail: selectedProObj ? selectedProObj.email : state.profile.email,
         weight: weight,
         height: height,
         bmi: Number(bmiRes.value.toFixed(2)),
