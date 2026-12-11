@@ -1369,6 +1369,8 @@ service cloud.firestore {
       getAuth,
       GoogleAuthProvider,
       signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
       signOut,
       onAuthStateChanged
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
@@ -1549,6 +1551,21 @@ service cloud.firestore {
     // =========================================================================
     let isLoggingIn = false;
 
+    function formatAuthErrorMessage(error) {
+      const code = error?.code || "erro";
+      if (code === "auth/network-request-failed") {
+        const isEmbedded = window.self !== window.top;
+        return (
+          "Falha de rede com o Google (auth/network-request-failed). Verifique sua conexão com a internet, desative bloqueadores de anúncios/VPN/DNS privado temporariamente" +
+          (isEmbedded ? " e tente abrir a página diretamente no navegador (fora de visualizador/iframe)." : ".")
+        );
+      }
+      if (code === "auth/unauthorized-domain") {
+        return `Domínio (${window.location.hostname}) não autorizado no Firebase Console. Adicione este domínio em Authentication > Settings > Authorized domains.`;
+      }
+      return `Erro ao autenticar com Google (${code}): ${error?.message || "Erro desconhecido"}`;
+    }
+
     async function handleGoogleSignIn() {
       if (isLoggingIn) return;
       isLoggingIn = true;
@@ -1556,6 +1573,15 @@ service cloud.firestore {
       const btnLogin = document.getElementById("btn-google-login");
       const loadingEl = document.getElementById("auth-loading");
       const errEl = document.getElementById("auth-error-box");
+
+      if (!navigator.onLine) {
+        if (errEl) {
+          errEl.classList.remove("hidden");
+          errEl.textContent = "Sem conexão com a internet no momento. Reconecte-se para entrar com o Google.";
+        }
+        isLoggingIn = false;
+        return;
+      }
 
       if (btnLogin) btnLogin.disabled = true;
       if (loadingEl) loadingEl.classList.remove("hidden");
@@ -1569,18 +1595,16 @@ service cloud.firestore {
       } catch (error) {
         console.error("Google Sign-In error:", error);
 
-        const popupBlockedCodes = [
+        const popupOnlyFallbackCodes = [
           "auth/popup-blocked",
-          "auth/popup-closed-by-user",
-          "auth/cancelled-popup-request",
           "auth/operation-not-supported-in-this-environment"
         ];
 
-        if (popupBlockedCodes.includes(error.code)) {
+        if (popupOnlyFallbackCodes.includes(error.code)) {
           try {
             if (errEl) {
               errEl.classList.remove("hidden");
-              errEl.textContent = "Pop-up bloqueado ou fechado. Redirecionando para o login Google...";
+              errEl.textContent = "Pop-up bloqueado neste ambiente. Redirecionando para o login Google...";
             }
             await signInWithRedirect(auth, googleProvider);
             return;
@@ -1592,11 +1616,7 @@ service cloud.firestore {
         if (loadingEl) loadingEl.classList.add("hidden");
         if (errEl) {
           errEl.classList.remove("hidden");
-          if (error.code === "auth/unauthorized-domain") {
-            errEl.textContent = `Domínio (${window.location.hostname}) não autorizado no Firebase Console. Adicione este domínio em Authentication > Settings > Authorized domains.`;
-          } else {
-            errEl.textContent = `Erro ao autenticar com Google (${error.code || "erro"}): ${error.message}`;
-          }
+          errEl.textContent = formatAuthErrorMessage(error);
         }
       } finally {
         isLoggingIn = false;
@@ -1614,7 +1634,7 @@ service cloud.firestore {
       const errEl = document.getElementById("auth-error-box");
       if (err && errEl) {
         errEl.classList.remove("hidden");
-        errEl.textContent = `Falha no retorno do login Google: ${err.message}`;
+        errEl.textContent = formatAuthErrorMessage(err);
       }
     });
 
@@ -2221,7 +2241,6 @@ service cloud.firestore {
       const selectEl = document.getElementById("eval-pro-select");
       if (!selectEl) return;
 
-      // Monta lista única com profissionais ativos cadastrados + usuário logado / administrador
       const optionsMap = new Map();
 
       if (state.profile) {
