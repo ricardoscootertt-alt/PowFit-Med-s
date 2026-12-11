@@ -333,7 +333,7 @@
     <aside id="sidebar" class="hidden lg:flex lg:flex-col lg:w-72 bg-zinc-900 border-r border-zinc-800 fixed inset-y-0 left-0 z-40">
       <!-- Logo & Nome -->
       <div class="p-6 border-b border-zinc-800 flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black shrink-0">
+        <div id="sidebar-logo-container" class="w-10 h-10 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black shrink-0 overflow-hidden">
           <i data-lucide="activity" class="w-6 h-6 stroke-[2.5]"></i>
         </div>
         <div class="overflow-hidden">
@@ -419,7 +419,7 @@
     <!-- CABEÇALHO MOBILE / TABLET -->
     <header class="lg:hidden bg-zinc-900 border-b border-zinc-800 sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black">
+        <div id="mobile-logo-container" class="w-9 h-9 rounded-xl bg-yellow-400 text-zinc-950 flex items-center justify-center font-black overflow-hidden">
           <i data-lucide="activity" class="w-5 h-5 stroke-[2.5]"></i>
         </div>
         <div>
@@ -1201,10 +1201,31 @@
                 <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Nome da Unidade Principal *</label>
                 <input id="cfg-unit-name" type="text" required placeholder="Unidade Matriz" class="dm-input" />
               </div>
-              <div class="sm:col-span-2">
-                <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">URL do Logotipo (Opcional)</label>
-                <input id="cfg-logo-url" type="url" placeholder="https://exemplo.com/logo.png" class="dm-input" />
+
+              <!-- UPLOAD DE LOGOTIPO DIRETO DA GALERIA -->
+              <div class="sm:col-span-2 bg-zinc-950 border border-zinc-800 rounded-xl p-4">
+                <label class="block text-xs font-bold uppercase text-zinc-400 mb-2">Logotipo da Academia (Galeria de Fotos)</label>
+                <div class="flex flex-col sm:flex-row items-center gap-4">
+                  <div id="cfg-logo-preview-box" class="w-20 h-20 rounded-xl bg-zinc-900 border border-zinc-700 flex items-center justify-center overflow-hidden shrink-0">
+                    <i data-lucide="image" class="w-7 h-7 text-zinc-500"></i>
+                  </div>
+                  <div class="flex-1 w-full space-y-2">
+                    <input id="cfg-logo-file" type="file" accept="image/*" class="hidden" />
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" onclick="document.getElementById('cfg-logo-file').click()" class="btn-dark text-xs py-2 px-3.5 border-yellow-400/40 text-yellow-400">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                        <span>Escolher da Galeria</span>
+                      </button>
+                      <button type="button" id="btn-remove-logo" class="hidden btn-dark text-xs py-2 px-3 text-red-300 hover:border-red-500/40">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Remover</span>
+                      </button>
+                    </div>
+                    <p class="text-[11px] text-zinc-400">Formatos: PNG, JPG ou WEBP. A imagem é otimizada automaticamente para o banco e impressão A4.</p>
+                  </div>
+                </div>
               </div>
+
               <div class="sm:col-span-2">
                 <label class="block text-xs font-bold uppercase text-zinc-400 mb-1">Endereço Completo *</label>
                 <input id="cfg-address" type="text" required placeholder="Rua Principal, 500 - Centro" class="dm-input" />
@@ -1279,44 +1300,44 @@
             <li>Vá em <strong>Firestore Database</strong>, crie o banco em modo de produção e cole as regras abaixo na aba <strong>Regras (Rules)</strong>.</li>
           </ol>
 
-          <h3 class="font-bold text-yellow-400 text-base pt-3">2. Regras de Segurança do Cloud Firestore (Copiar e Colar)</h3>
+          <h3 class="font-bold text-yellow-400 text-base pt-3">2. Regras de Segurança Permanentes do Cloud Firestore</h3>
           <pre class="bg-zinc-950 border border-zinc-800 p-4 rounded-xl text-xs text-emerald-300 overflow-x-auto leading-relaxed">rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Verifica se o usuário está autenticado via Google
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
-    // Verifica se o e-mail está cadastrado como profissional ativo ou é o administrador inicial
-    function isAuthorizedPro() {
-      return isSignedIn() &amp;&amp; (
-        exists(/databases/$(database)/documents/dolphin_meds_pros/$(request.auth.token.email))
-        || !exists(/databases/$(database)/documents/dolphin_meds_meta/owner)
-        || get(/databases/$(database)/documents/dolphin_meds_meta/owner).data.email == request.auth.token.email
+    
+    function isOwner() {
+      return request.auth != null &amp;&amp; (
+        !exists(/databases/$(database)/documents/dolphin_meds_meta/owner) ||
+        get(/databases/$(database)/documents/dolphin_meds_meta/owner).data.email == request.auth.token.email
       );
     }
 
-    match /dolphin_meds_meta/{docId} {
-      allow read: if isSignedIn();
-      allow write: if isSignedIn();
+    function isActivePro() {
+      return request.auth != null &amp;&amp;
+        exists(/databases/$(database)/documents/dolphin_meds_pros/$(request.auth.token.email)) &amp;&amp;
+        get(/databases/$(database)/documents/dolphin_meds_pros/$(request.auth.token.email)).data.status == 'ativo';
+    }
+
+    function hasAccess() {
+      return isOwner() || isActivePro();
+    }
+
+    match /dolphin_meds_meta/{doc} {
+      allow read: if request.auth != null;
+      allow write: if isOwner();
     }
 
     match /dolphin_meds_pros/{email} {
-      allow read: if isSignedIn();
-      allow write: if isAuthorizedPro();
+      allow read: if request.auth != null;
+      allow write: if isOwner();
     }
 
-    match /dolphin_meds_units/{unitId} {
-      allow read, write: if isAuthorizedPro();
-    }
-
-    match /dolphin_meds_students/{studentId} {
-      allow read, write: if isAuthorizedPro();
-    }
-
-    match /dolphin_meds_evaluations/{evalId} {
-      allow read, write: if isAuthorizedPro();
+    match /{collection}/{doc} {
+      allow read, write: if hasAccess() &amp;&amp; collection in [
+        'dolphin_meds_units',
+        'dolphin_meds_students',
+        'dolphin_meds_evaluations'
+      ];
     }
   }
 }</pre>
@@ -1355,7 +1376,7 @@ service cloud.firestore {
       onSnapshot
     } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-    // Configuração Oficial do Projeto Dolphin Med's fornecida
+    // Configuração Oficial do Projeto Dolphin Med's
     const firebaseConfig = {
       apiKey: "AIzaSyBq3x-XDb1P27M_ag9Uuer5CC5xUCyDi5k",
       authDomain: "dolphin-med-s.firebaseapp.com",
@@ -1377,9 +1398,10 @@ service cloud.firestore {
     // =========================================================================
     const state = {
       user: null,
-      profile: null, // { name, email, role: 'admin'|'pro', wing: 'ambas'|'masculina'|'feminina', unitId, status }
+      profile: null,
       activeUnitId: "matriz",
-      currentAla: "Masculino", // 'Masculino' | 'Feminino'
+      currentAla: "Masculino",
+      pendingLogoDataUrl: "",
       gymConfig: {
         gymName: "Dolphin Med's Academia",
         unitName: "Unidade Matriz",
@@ -1481,17 +1503,11 @@ service cloud.firestore {
       return { value: bmi, classification };
     }
 
-    /**
-     * Cálculo Oficial da Marinha Americana (US Navy - Hodgdon & Beckett)
-     * Homens: Altura (cm), Abdômen (cm), Pescoço (cm)
-     * Mulheres: Altura (cm), Cintura (cm), Quadril (cm), Pescoço (cm)
-     */
     function calculateUSNavyBodyFat(sex, heightCm, neckCm, abdomenCm, waistCm, hipCm) {
       if (!heightCm || !neckCm) return null;
 
       if (sex === "Masculino") {
         if (!abdomenCm || abdomenCm <= neckCm) return null;
-        // Fórmula métrica (cm): 495 / (1.0324 - 0.19077 * log10(abdomen - neck) + 0.15456 * log10(height)) - 450
         const logDiff = Math.log10(abdomenCm - neckCm);
         const logHeight = Math.log10(heightCm);
         const density = 1.0324 - 0.19077 * logDiff + 0.15456 * logHeight;
@@ -1499,7 +1515,6 @@ service cloud.firestore {
         return bf > 1 && bf < 70 ? bf : null;
       } else {
         if (!waistCm || !hipCm || (waistCm + hipCm) <= neckCm) return null;
-        // Fórmula métrica (cm): 495 / (1.29579 - 0.35004 * log10(waist + hip - neck) + 0.22100 * log10(height)) - 450
         const logDiff = Math.log10(waistCm + hipCm - neckCm);
         const logHeight = Math.log10(heightCm);
         const density = 1.29579 - 0.35004 * logDiff + 0.22100 * logHeight;
@@ -1508,18 +1523,13 @@ service cloud.firestore {
       }
     }
 
-    /**
-     * Protocolo Jackson & Pollock (3 Dobras Cutâneas)
-     */
     function calculatePollock3(sex, age, f1, f2, f3) {
       if (!age || !f1 || !f2 || !f3) return null;
       const sum = f1 + f2 + f3;
       let density = 0;
       if (sex === "Masculino") {
-        // Peitoral, Abdômen, Coxa
         density = 1.10938 - (0.0008267 * sum) + (0.0000016 * sum * sum) - (0.0002574 * age);
       } else {
-        // Tríceps, Suprailíaca, Coxa
         density = 1.0994921 - (0.0009929 * sum) + (0.0000023 * sum * sum) - (0.0001392 * age);
       }
       const bf = (495 / density) - 450;
@@ -1574,18 +1584,15 @@ service cloud.firestore {
       const email = user.email.toLowerCase();
 
       try {
-        // Verifica quem é o Administrador Principal (Proprietário da Academia)
         const ownerRef = doc(db, "dolphin_meds_meta", "owner");
         const ownerSnap = await getDoc(ownerRef);
 
         if (!ownerSnap.exists()) {
-          // Primeiro acesso ao sistema: registra o proprietário como Administrador Principal
           await setDoc(ownerRef, {
             email: email,
             name: user.displayName || "Administrador Principal",
             createdAt: new Date().toISOString()
           });
-          // Cria unidade padrão inicial
           await setDoc(doc(db, "dolphin_meds_units", "matriz"), {
             name: "Unidade Matriz",
             address: "Endereço Principal",
@@ -1611,7 +1618,6 @@ service cloud.firestore {
             status: "ativo"
           };
         } else {
-          // Verifica se o e-mail está cadastrado e ativo na coleção de profissionais
           const proRef = doc(db, "dolphin_meds_pros", email);
           const proSnap = await getDoc(proRef);
           if (!proSnap.exists() || proSnap.data().status !== "ativo") {
@@ -1633,7 +1639,6 @@ service cloud.firestore {
           };
         }
 
-        // Autenticado e autorizado com sucesso!
         authScreen.classList.add("hidden");
         unauthScreen.classList.add("hidden");
         appShell.classList.remove("hidden");
@@ -1660,7 +1665,6 @@ service cloud.firestore {
           ? "Administrador Principal"
           : `Profissional • Ala ${profile.wing.toUpperCase()}`;
 
-      // Controle de visibilidade de menus administrativos
       const adminSection = document.getElementById("admin-menu-section");
       if (profile.role !== "admin") {
         adminSection.classList.add("hidden");
@@ -1668,7 +1672,6 @@ service cloud.firestore {
         adminSection.classList.remove("hidden");
       }
 
-      // Controle de acesso às Alas Masculina e Feminina
       const btnMasc = document.getElementById("nav-ala-masculina");
       const btnFem = document.getElementById("nav-ala-feminina");
       const quickMasc = document.getElementById("quick-ala-masc");
@@ -1687,7 +1690,6 @@ service cloud.firestore {
         quickFem.classList.remove("hidden");
       }
 
-      // Clona navegação para menu mobile
       const mobileNav = document.getElementById("mobile-nav-links");
       mobileNav.innerHTML = document.getElementById("desktop-nav").innerHTML;
       mobileNav.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -1698,6 +1700,21 @@ service cloud.firestore {
       });
 
       lucide.createIcons();
+    }
+
+    function updateBrandLogos() {
+      const logoUrl = state.gymConfig.logoUrl;
+      const sidebarLogo = document.getElementById("sidebar-logo-container");
+      const mobileLogo = document.getElementById("mobile-logo-container");
+
+      if (logoUrl) {
+        sidebarLogo.innerHTML = `<img src="${logoUrl}" alt="Logo" class="w-full h-full object-cover" />`;
+        mobileLogo.innerHTML = `<img src="${logoUrl}" alt="Logo" class="w-full h-full object-cover" />`;
+      } else {
+        sidebarLogo.innerHTML = `<i data-lucide="activity" class="w-6 h-6 stroke-[2.5]"></i>`;
+        mobileLogo.innerHTML = `<i data-lucide="activity" class="w-5 h-5 stroke-[2.5]"></i>`;
+        lucide.createIcons();
+      }
     }
 
     // =========================================================================
@@ -1712,6 +1729,7 @@ service cloud.firestore {
         if (snap.exists()) {
           state.gymConfig = { ...state.gymConfig, ...snap.data() };
           document.getElementById("sidebar-gym-name").textContent = state.gymConfig.gymName;
+          updateBrandLogos();
           fillSettingsForm();
         }
       });
@@ -1722,7 +1740,6 @@ service cloud.firestore {
         if (state.units.length === 0) {
           state.units = [{ id: "matriz", name: "Unidade Matriz", city: "Tibau do Sul", state: "RN", address: "", phone: "" }];
         }
-        // Restringe unidade se o profissional estiver vinculado a uma específica
         if (state.profile.role === "pro" && state.profile.unitId !== "all") {
           state.activeUnitId = state.profile.unitId;
         } else if (!state.units.some((u) => u.id === state.activeUnitId)) {
@@ -1759,7 +1776,6 @@ service cloud.firestore {
     // NAVEGAÇÃO ENTRE TELAS E SUB-ABAS
     // =========================================================================
     window.navigateTo = function (viewName) {
-      // Bloqueio de segurança para Alas não autorizadas
       if (viewName === "ala-masculina" && state.profile.wing === "feminina") {
         showToast("Seu perfil tem acesso exclusivo à Ala Feminina.", "error");
         return;
@@ -1857,7 +1873,6 @@ service cloud.firestore {
       document.getElementById("kpi-pros-count").textContent = state.pros.filter((p) => p.status === "ativo").length;
       document.getElementById("kpi-units-count").textContent = state.units.length;
 
-      // Avaliações recentes (respeitando permissão de ala do profissional)
       const allowedEvals = unitEvals
         .filter((ev) => {
           if (state.profile.wing === "masculina") return ev.sex === "Masculino";
@@ -1888,7 +1903,6 @@ service cloud.firestore {
           .join("");
       }
 
-      // Próximas reavaliações (alunos cuja última avaliação foi há mais de 25 dias)
       const upcomingBox = document.getElementById("dash-upcoming-evals");
       const reminders = [];
       unitStudents.forEach((st) => {
@@ -1941,7 +1955,6 @@ service cloud.firestore {
       document.getElementById("btn-new-student-label").textContent = isMale ? "Cadastrar Aluno" : "Cadastrar Aluna";
       document.getElementById("student-sex-display").value = state.currentAla;
 
-      // Ajusta explicação da fórmula US Navy e labels das dobras cutâneas conforme sexo
       document.getElementById("us-navy-formula-desc").textContent = isMale
         ? "Para Homens: utiliza Altura (cm), Circunferência Abdominal (cm) e Circunferência do Pescoço (cm)."
         : "Para Mulheres: utiliza Altura (cm), Circunferência da Cintura (cm), Circunferência do Quadril (cm) e Pescoço (cm).";
@@ -2000,7 +2013,6 @@ service cloud.firestore {
         state.currentAla === "Masculino" ? "Cadastrar Novo Aluno" : "Cadastrar Nova Aluna";
     }
 
-    // Salvar Aluno(a) no Firestore
     document.getElementById("student-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const id = document.getElementById("student-id").value;
@@ -2130,7 +2142,6 @@ service cloud.firestore {
       const age = student ? calculateAge(student.dob) : null;
       document.getElementById("eval-age-display").value = age ? `${age} anos` : "-- anos";
 
-      // IMC ao vivo
       const weight = parseFloat(document.getElementById("eval-weight").value);
       const height = parseFloat(document.getElementById("eval-height").value);
       const bmiRes = calculateBMI(weight, height);
@@ -2142,7 +2153,6 @@ service cloud.firestore {
         document.getElementById("live-bmi-class").textContent = "Aguardando";
       }
 
-      // Percentual de Gordura ao vivo
       const method = document.getElementById("bf-method").value;
       const neck = parseFloat(document.getElementById("m-neck").value);
       const abdomen = parseFloat(document.getElementById("m-abdomen").value);
@@ -2173,7 +2183,6 @@ service cloud.firestore {
       document.getElementById("live-bf-method-badge").textContent = methodLabel;
     }
 
-    // Alterna campos conforme método de composição corporal escolhido
     document.getElementById("bf-method").addEventListener("change", (e) => {
       const m = e.target.value;
       document.getElementById("bf-us-navy-info").classList.toggle("hidden", m !== "us_navy");
@@ -2183,7 +2192,6 @@ service cloud.firestore {
       updateLiveCalculations();
     });
 
-    // Listeners para atualização em tempo real dos cálculos
     [
       "eval-student-select",
       "eval-weight",
@@ -2413,7 +2421,6 @@ service cloud.firestore {
         })
         .join("");
 
-      // Renderiza Gráfico Chart.js
       const ctx = document.getElementById("evolution-chart").getContext("2d");
       if (state.chartInstance) state.chartInstance.destroy();
 
@@ -2483,7 +2490,7 @@ service cloud.firestore {
       };
 
       const logoHtml = cfg.logoUrl
-        ? `<img src="${cfg.logoUrl}" alt="Logo" style="height:48px; object-fit:contain;" />`
+        ? `<img src="${cfg.logoUrl}" alt="Logo" style="height:52px; max-width:120px; object-fit:contain;" />`
         : `<div style="width:44px; height:44px; background:#FACC15; color:#09090B; font-weight:900; display:flex; align-items:center; justify-content:center; border-radius:8px; font-size:18pt;">DM</div>`;
 
       document.getElementById("print-area").innerHTML = `
@@ -2880,13 +2887,92 @@ service cloud.firestore {
     };
 
     // =========================================================================
-    // CONFIGURAÇÕES DA ACADEMIA & BACKUP JSON
+    // CONFIGURAÇÕES DA ACADEMIA (COM UPLOAD DE LOGO DA GALERIA) & BACKUP JSON
     // =========================================================================
+    function updateLogoPreviewBox(dataUrl) {
+      const previewBox = document.getElementById("cfg-logo-preview-box");
+      const removeBtn = document.getElementById("btn-remove-logo");
+      if (dataUrl) {
+        previewBox.innerHTML = `<img src="${dataUrl}" alt="Prévia Logo" class="w-full h-full object-contain p-1" />`;
+        removeBtn.classList.remove("hidden");
+      } else {
+        previewBox.innerHTML = `<i data-lucide="image" class="w-7 h-7 text-zinc-500"></i>`;
+        removeBtn.classList.add("hidden");
+        lucide.createIcons();
+      }
+    }
+
+    // Redimensiona e otimiza a imagem selecionada da galeria (máx 300px, preserva transparência PNG)
+    function compressLogoFromGallery(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxDim = 300;
+            let width = img.width;
+            let height = img.height;
+
+            if (width > maxDim || height > maxDim) {
+              if (width > height) {
+                height = Math.round((height * maxDim) / width);
+                width = maxDim;
+              } else {
+                width = Math.round((width * maxDim) / height);
+                height = maxDim;
+              }
+            }
+
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, width, height);
+
+            // Usa PNG se tiver transparência ou WebP/JPEG otimizado
+            const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
+            const compressedDataUrl = canvas.toDataURL(outputType, 0.85);
+            resolve(compressedDataUrl);
+          };
+          img.onerror = () => reject(new Error("Não foi possível carregar a imagem selecionada."));
+          img.src = event.target.result;
+        };
+        reader.onerror = () => reject(new Error("Falha ao ler arquivo da galeria."));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    document.getElementById("cfg-logo-file").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (!file.type.startsWith("image/")) {
+        showToast("Por favor, selecione uma imagem válida da galeria.", "error");
+        return;
+      }
+
+      try {
+        const optimizedDataUrl = await compressLogoFromGallery(file);
+        state.pendingLogoDataUrl = optimizedDataUrl;
+        updateLogoPreviewBox(optimizedDataUrl);
+        showToast("Logotipo carregado! Clique em Salvar Configurações para aplicar.", "info");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btn-remove-logo").addEventListener("click", () => {
+      state.pendingLogoDataUrl = "";
+      updateLogoPreviewBox("");
+      showToast("Logotipo removido. Clique em Salvar Configurações para confirmar.", "info");
+    });
+
     function fillSettingsForm() {
       const c = state.gymConfig;
       document.getElementById("cfg-gym-name").value = c.gymName || "";
       document.getElementById("cfg-unit-name").value = c.unitName || "";
-      document.getElementById("cfg-logo-url").value = c.logoUrl || "";
+      state.pendingLogoDataUrl = c.logoUrl || "";
+      updateLogoPreviewBox(state.pendingLogoDataUrl);
       document.getElementById("cfg-address").value = c.address || "";
       document.getElementById("cfg-city").value = c.city || "";
       document.getElementById("cfg-state").value = c.state || "";
@@ -2901,7 +2987,7 @@ service cloud.firestore {
       const payload = {
         gymName: document.getElementById("cfg-gym-name").value.trim(),
         unitName: document.getElementById("cfg-unit-name").value.trim(),
-        logoUrl: document.getElementById("cfg-logo-url").value.trim(),
+        logoUrl: state.pendingLogoDataUrl || "",
         address: document.getElementById("cfg-address").value.trim(),
         city: document.getElementById("cfg-city").value.trim(),
         state: document.getElementById("cfg-state").value.trim().toUpperCase(),
@@ -2911,7 +2997,7 @@ service cloud.firestore {
 
       try {
         await setDoc(doc(db, "dolphin_meds_meta", "gym_config"), payload);
-        showToast("Configurações da academia atualizadas!", "success");
+        showToast("Configurações e logotipo da academia atualizados!", "success");
       } catch (err) {
         showToast("Erro ao salvar configurações: " + err.message, "error");
       }
