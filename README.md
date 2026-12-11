@@ -851,6 +851,14 @@
               <select id="history-student-select" class="dm-input"></select>
             </div>
             <div id="history-actions-bar" class="hidden flex flex-wrap gap-2">
+              <button id="btn-copy-selected-eval" class="btn-dark text-sm">
+                <i data-lucide="copy" class="w-4 h-4"></i>
+                <span>Copiar Ficha</span>
+              </button>
+              <button id="btn-delete-selected-eval" class="btn-dark text-sm text-red-300 hover:border-red-500/40">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                <span>Excluir Ficha</span>
+              </button>
               <button id="btn-print-selected-eval" class="btn-yellow text-sm">
                 <i data-lucide="printer" class="w-4 h-4"></i>
                 <span>IMPRIMIR FICHA (A4)</span>
@@ -2900,6 +2908,12 @@ service cloud.firestore {
             </div>
             <div class="flex gap-2">
               <button onclick="editUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Editar</button>
+              <button onclick="copyUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3">Copiar</button>
+              ${
+                u.id !== "matriz"
+                  ? `<button onclick="deleteUnit('${u.id}')" class="btn-dark text-xs py-1.5 px-3 text-red-300 hover:border-red-500/40">Excluir</button>`
+                  : ""
+              }
             </div>
           </div>
         `;
@@ -2918,120 +2932,108 @@ service cloud.firestore {
       document.getElementById("unit-phone").value = u.phone;
     };
 
-    // =========================================================================
-    // CONFIGURAÇÕES DA ACADEMIA (COM UPLOAD DE LOGO DA GALERIA) & BACKUP JSON
-    // =========================================================================
-    function updateLogoPreviewBox(dataUrl) {
-      const previewBox = document.getElementById("cfg-logo-preview-box");
-      const removeBtn = document.getElementById("btn-remove-logo");
-      if (dataUrl) {
-        previewBox.innerHTML = `<img src="${dataUrl}" alt="Prévia Logo" class="w-full h-full object-contain p-1" />`;
-        removeBtn.classList.remove("hidden");
-      } else {
-        previewBox.innerHTML = `<i data-lucide="image" class="w-7 h-7 text-zinc-500"></i>`;
-        removeBtn.classList.add("hidden");
-        lucide.createIcons();
-      }
-    }
-
-    // Redimensiona e otimiza a imagem selecionada da galeria (máx 300px, preserva transparência PNG)
-    function compressLogoFromGallery(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const img = new Image();
-          img.onload = () => {
-            const maxDim = 300;
-            let width = img.width;
-            let height = img.height;
-
-            if (width > maxDim || height > maxDim) {
-              if (width > height) {
-                height = Math.round((height * maxDim) / width);
-                width = maxDim;
-              } else {
-                width = Math.round((width * maxDim) / height);
-                height = maxDim;
-              }
-            }
-
-            const canvas = document.createElement("canvas");
-            canvas.width = width;
-            canvas.height = height;
-            const ctx = canvas.getContext("2d");
-            ctx.drawImage(img, 0, 0, width, height);
-
-            // Usa PNG se tiver transparência ou WebP/JPEG otimizado
-            const outputType = file.type === "image/png" ? "image/png" : "image/jpeg";
-            const compressedDataUrl = canvas.toDataURL(outputType, 0.85);
-            resolve(compressedDataUrl);
-          };
-          img.onerror = () => reject(new Error("Não foi possível carregar a imagem selecionada."));
-          img.src = event.target.result;
-        };
-        reader.onerror = () => reject(new Error("Falha ao ler arquivo da galeria."));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    document.getElementById("cfg-logo-file").addEventListener("change", async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      if (!file.type.startsWith("image/")) {
-        showToast("Por favor, selecione uma imagem válida da galeria.", "error");
-        return;
-      }
-
-      try {
-        const optimizedDataUrl = await compressLogoFromGallery(file);
-        state.pendingLogoDataUrl = optimizedDataUrl;
-        updateLogoPreviewBox(optimizedDataUrl);
-        showToast("Logotipo carregado! Clique em Salvar Configurações para aplicar.", "info");
-      } catch (err) {
-        showToast(err.message, "error");
-      }
-      e.target.value = "";
-    });
-
-    document.getElementById("btn-remove-logo").addEventListener("click", () => {
-      state.pendingLogoDataUrl = "";
-      updateLogoPreviewBox("");
-      showToast("Logotipo removido. Clique em Salvar Configurações para confirmar.", "info");
-    });
-
-    function fillSettingsForm() {
-      const c = state.gymConfig;
-      document.getElementById("cfg-gym-name").value = c.gymName || "";
-      document.getElementById("cfg-unit-name").value = c.unitName || "";
-      state.pendingLogoDataUrl = c.logoUrl || "";
-      updateLogoPreviewBox(state.pendingLogoDataUrl);
-      document.getElementById("cfg-address").value = c.address || "";
-      document.getElementById("cfg-city").value = c.city || "";
-      document.getElementById("cfg-state").value = c.state || "";
-      document.getElementById("cfg-country").value = c.country || "Brasil";
-      document.getElementById("cfg-phone").value = c.phone || "";
-    }
-
-    document.getElementById("gym-settings-form").addEventListener("submit", async (e) => {
-      e.preventDefault();
+    window.copyUnit = async function (id) {
       if (state.profile.role !== "admin") return;
+      const u = state.units.find((item) => item.id === id);
+      if (!u) return;
 
-      const payload = {
-        gymName: document.getElementById("cfg-gym-name").value.trim(),
-        unitName: document.getElementById("cfg-unit-name").value.trim(),
-        logoUrl: state.pendingLogoDataUrl || "",
-        address: document.getElementById("cfg-address").value.trim(),
-        city: document.getElementById("cfg-city").value.trim(),
-        state: document.getElementById("cfg-state").value.trim().toUpperCase(),
-        country: document.getElementById("cfg-country").value.trim(),
-        phone: document.getElementById("cfg-phone").value.trim()
+      const copyPayload = {
+        name: `${u.name} (Cópia)`,
+        address: u.address || "",
+        city: u.city || "",
+        state: u.state || "",
+        phone: u.phone || ""
       };
 
       try {
-        await setDoc(doc(db, "dolphin_meds_meta", "gym_config"), payload);
-        showToast("Configurações e logotipo da academia atualizados!", "success");
+        await addDoc(collection(db, "dolphin_meds_units"), copyPayload);
+        showToast("Unidade copiada com sucesso!", "success");
       } catch (err) {
-        showToast("Erro ao salvar configurações: " + err.message, "error");
+        showToast("Erro ao copiar unidade: " + err.message, "error");
+      }
+    };
+
+    window.deleteUnit = async function (id) {
+      if (state.profile.role !== "admin") return;
+      if (id === "matriz") {
+        showToast("A Unidade Matriz não pode ser excluída.", "warning");
+        return;
+      }
+
+      const u = state.units.find((item) => item.id === id);
+      const ok = await showConfirmModal(
+        "Excluir Unidade",
+        `Deseja realmente excluir a unidade "${u?.name || id}"? Esta ação removerá o registro da unidade.`
+      );
+      if (!ok) return;
+
+      try {
+        await deleteDoc(doc(db, "dolphin_meds_units", id));
+        if (state.activeUnitId === id) {
+          handleUnitChange("matriz");
+        }
+        showToast("Unidade excluída com sucesso!", "info");
+      } catch (err) {
+        showToast("Erro ao excluir unidade: " + err.message, "error");
+      }
+    };
+
+    // Copiar ficha antropométrica selecionada (resumo formatado + duplicação no histórico)
+    document.getElementById("btn-copy-selected-eval").addEventListener("click", async () => {
+      const ev = state.evaluations.find((e) => e.id === state.selectedEvalId);
+      if (!ev) return;
+
+      const m = ev.measurements || {};
+      const fmtM = (v) => (v !== null && v !== undefined ? `${formatNumberBR(v, 1)} cm` : "Não informado");
+      const summaryText = [
+        `FICHA ANTROPOMÉTRICA - ${state.gymConfig.gymName}`,
+        `Aluno(a): ${ev.studentName} (${ev.sex}) • Data: ${formatDateBR(ev.date)}`,
+        `Unidade: ${ev.unitName} • Profissional: ${ev.professionalName}`,
+        `Peso: ${formatNumberBR(ev.weight, 1)} kg • Altura: ${formatNumberBR(ev.height, 1)} cm`,
+        `IMC: ${formatNumberBR(ev.bmi, 2)} (${ev.bmiClassification})`,
+        `% Gordura: ${ev.bodyFat ? formatNumberBR(ev.bodyFat, 1) + "%" : "Não informado"} (${ev.bodyFatMethod})`,
+        `Pescoço: ${fmtM(m.neck)} | Tórax: ${fmtM(m.chest)} | Cintura: ${fmtM(m.waist)} | Abdômen: ${fmtM(m.abdomen)} | Quadril: ${fmtM(m.hip)}`,
+        `Braço D/E: ${fmtM(m.armR)} / ${fmtM(m.armL)} | Coxa D/E: ${fmtM(m.thighR)} / ${fmtM(m.thighL)} | Panturrilha D/E: ${fmtM(m.calfR)} / ${fmtM(m.calfL)}`,
+        `Observações: ${ev.notes || "Não informado"}`
+      ].join("\n");
+
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(summaryText);
+        }
+        const clonedEval = {
+          ...ev,
+          date: new Date().toISOString().split("T")[0],
+          createdAt: new Date().toISOString()
+        };
+        delete clonedEval.id;
+        const docRef = await addDoc(collection(db, "dolphin_meds_evaluations"), clonedEval);
+        state.selectedEvalId = docRef.id;
+        showToast("Ficha copiada para a área de transferência e duplicada no histórico!", "success");
+        renderStudentHistory();
+      } catch (err) {
+        showToast("Erro ao copiar ficha: " + err.message, "error");
+      }
+    });
+
+    // Excluir ficha antropométrica selecionada
+    document.getElementById("btn-delete-selected-eval").addEventListener("click", async () => {
+      const ev = state.evaluations.find((e) => e.id === state.selectedEvalId);
+      if (!ev) return;
+
+      const ok = await showConfirmModal(
+        "Excluir Ficha Antropométrica",
+        `Deseja excluir permanentemente a avaliação de ${ev.studentName} realizada em ${formatDateBR(ev.date)}?`
+      );
+      if (!ok) return;
+
+      try {
+        await deleteDoc(doc(db, "dolphin_meds_evaluations", ev.id));
+        state.selectedEvalId = null;
+        showToast("Ficha excluída com sucesso!", "info");
+        renderStudentHistory();
+      } catch (err) {
+        showToast("Erro ao excluir ficha: " + err.message, "error");
       }
     });
 
