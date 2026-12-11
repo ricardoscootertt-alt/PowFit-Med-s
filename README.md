@@ -278,7 +278,7 @@
         </p>
       </div>
 
-      <button id="btn-google-login" class="w-full bg-white hover:bg-zinc-100 text-zinc-950 font-bold py-3.5 px-5 rounded-xl flex items-center justify-center gap-3 transition shadow-lg cursor-pointer">
+      <button id="btn-google-login" type="button" class="w-full bg-white hover:bg-zinc-100 text-zinc-950 font-bold py-3.5 px-5 rounded-xl flex items-center justify-center gap-3 transition shadow-lg cursor-pointer">
         <!-- SVG Oficial Google -->
         <svg class="w-5 h-5" viewBox="0 0 24 24">
           <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"/>
@@ -1365,7 +1365,7 @@ service cloud.firestore {
        ========================================================================= -->
   <script type="module">
     // npm install firebase
-    import { initializeApp } from "firebase/app";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     // TODO: Add SDKs for Firebase products that you want to use
     // https://firebase.google.com/docs/web/setup#available-libraries
     import {
@@ -1376,7 +1376,7 @@ service cloud.firestore {
       getRedirectResult,
       signOut,
       onAuthStateChanged
-    } from "firebase/auth";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import {
       getFirestore,
       doc,
@@ -1387,7 +1387,7 @@ service cloud.firestore {
       deleteDoc,
       collection,
       onSnapshot
-    } from "firebase/firestore";
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     // Your web app's Firebase configuration
     const firebaseConfig = {
