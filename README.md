@@ -1547,18 +1547,74 @@ service cloud.firestore {
     // =========================================================================
     // AUTENTICAÇÃO GOOGLE & VERIFICAÇÃO DE PERMISSÃO NO FIRESTORE
     // =========================================================================
-    document.getElementById("btn-google-login").addEventListener("click", async () => {
+    let isLoggingIn = false;
+
+    async function handleGoogleSignIn() {
+      if (isLoggingIn) return;
+      isLoggingIn = true;
+
+      const btnLogin = document.getElementById("btn-google-login");
       const loadingEl = document.getElementById("auth-loading");
       const errEl = document.getElementById("auth-error-box");
-      loadingEl.classList.remove("hidden");
-      errEl.classList.add("hidden");
+
+      if (btnLogin) btnLogin.disabled = true;
+      if (loadingEl) loadingEl.classList.remove("hidden");
+      if (errEl) {
+        errEl.classList.add("hidden");
+        errEl.textContent = "";
+      }
 
       try {
         await signInWithPopup(auth, googleProvider);
       } catch (error) {
-        loadingEl.classList.add("hidden");
+        console.error("Google Sign-In error:", error);
+
+        const popupBlockedCodes = [
+          "auth/popup-blocked",
+          "auth/popup-closed-by-user",
+          "auth/cancelled-popup-request",
+          "auth/operation-not-supported-in-this-environment"
+        ];
+
+        if (popupBlockedCodes.includes(error.code)) {
+          try {
+            if (errEl) {
+              errEl.classList.remove("hidden");
+              errEl.textContent = "Pop-up bloqueado ou fechado. Redirecionando para o login Google...";
+            }
+            await signInWithRedirect(auth, googleProvider);
+            return;
+          } catch (redirErr) {
+            error = redirErr;
+          }
+        }
+
+        if (loadingEl) loadingEl.classList.add("hidden");
+        if (errEl) {
+          errEl.classList.remove("hidden");
+          if (error.code === "auth/unauthorized-domain") {
+            errEl.textContent = `Domínio (${window.location.hostname}) não autorizado no Firebase Console. Adicione este domínio em Authentication > Settings > Authorized domains.`;
+          } else {
+            errEl.textContent = `Erro ao autenticar com Google (${error.code || "erro"}): ${error.message}`;
+          }
+        }
+      } finally {
+        isLoggingIn = false;
+        if (btnLogin) btnLogin.disabled = false;
+      }
+    }
+
+    const googleLoginBtn = document.getElementById("btn-google-login");
+    if (googleLoginBtn) {
+      googleLoginBtn.addEventListener("click", handleGoogleSignIn);
+    }
+
+    // Garante que o resultado de redirecionamento (se usado) seja processado
+    getRedirectResult(auth).catch((err) => {
+      const errEl = document.getElementById("auth-error-box");
+      if (err && errEl) {
         errEl.classList.remove("hidden");
-        errEl.textContent = `Erro ao autenticar com Google: ${error.message}. Verifique se o domínio está autorizado no Firebase Console.`;
+        errEl.textContent = `Falha no retorno do login Google: ${err.message}`;
       }
     });
 
@@ -2222,6 +2278,95 @@ service cloud.firestore {
       const ageInput = document.getElementById("eval-age-display");
       if (ageInput) {
         ageInput.value = age ? `${age} anos` : "-- anos";
+      }
+
+      const weight = parseFloat(document.getElementById("eval-weight").value);
+      const height = parseFloat(document.getElementById("eval-height").value);
+      const bmiEl = document.getElementById("live-bmi-value");
+      const bmiClassEl = document.getElementById("live-bmi-class");
+      const bmiRes = calculateBMI(weight, height);
+
+      if (bmiRes) {
+        bmiEl.textContent = formatNumberBR(bmiRes.value, 2);
+        bmiClassEl.textContent = bmiRes.classification;
+      } else {
+        bmiEl.textContent = "--";
+        bmiClassEl.textContent = "Aguardando";
+      }
+
+      const parseOpt = (id) => {
+        const val = parseFloat(document.getElementById(id)?.value);
+        return isNaN(val) ? null : val;
+      };
+
+      const neck = parseOpt("m-neck");
+      const waist = parseOpt("m-waist");
+      const abdomen = parseOpt("m-abdomen");
+      const hip = parseOpt("m-hip");
+
+      const method = document.getElementById("bf-method")?.value || "us_navy";
+      const bfEl = document.getElementById("live-bf-value");
+      const bfBadgeEl = document.getElementById("live-bf-method-badge");
+      const usNavyInfo = document.getElementById("bf-us-navy-info");
+      const pollockFields = document.getElementById("bf-pollock-fields");
+      const manualFields = document.getElementById("bf-manual-fields");
+
+      if (usNavyInfo) usNavyInfo.classList.toggle("hidden", method !== "us_navy");
+      if (pollockFields) {
+        pollockFields.classList.toggle("hidden", method !== "pollock_3");
+        pollockFields.classList.toggle("grid", method === "pollock_3");
+      }
+      if (manualFields) manualFields.classList.toggle("hidden", method !== "manual");
+
+      let previewBf = null;
+      const targetSex = student?.sex || state.currentAla;
+
+      if (method === "us_navy") {
+        if (bfBadgeEl) bfBadgeEl.textContent = "US Navy";
+        previewBf = calculateUSNavyBodyFat(targetSex, height, neck, abdomen, waist, hip);
+      } else if (method === "pollock_3") {
+        if (bfBadgeEl) bfBadgeEl.textContent = "Pollock 3";
+        previewBf = calculatePollock3(targetSex, age, parseOpt("fold-1"), parseOpt("fold-2"), parseOpt("fold-3"));
+      } else if (method === "manual") {
+        if (bfBadgeEl) bfBadgeEl.textContent = "Manual";
+        previewBf = parseOpt("bf-manual-input");
+      } else {
+        if (bfBadgeEl) bfBadgeEl.textContent = "Sem %G";
+      }
+
+      if (bfEl) {
+        bfEl.textContent = previewBf !== null ? `${formatNumberBR(previewBf, 1)}%` : "--";
+      }
+    }
+
+    [
+      "eval-student-select",
+      "eval-weight",
+      "eval-height",
+      "m-neck",
+      "m-waist",
+      "m-abdomen",
+      "m-hip",
+      "bf-method",
+      "fold-1",
+      "fold-2",
+      "fold-3",
+      "bf-manual-input"
+    ].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("input", updateLiveCalculations);
+        el.addEventListener("change", updateLiveCalculations);
+      }
+    });
+
+    document.getElementById("evaluation-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const studentId = document.getElementById("eval-student-select").value;
+      const student = state.students.find((s) => s.id === studentId);
+      if (!student) {
+        showToast("Selecione um aluno(a) cadastrado(a) antes de finalizar.", "error");
+        return;
       }
 
       const weight = parseFloat(document.getElementById("eval-weight").value);
@@ -3084,6 +3229,123 @@ service cloud.firestore {
       }
       e.target.value = "";
     });
+
+    function fillSettingsForm() {
+      const cfg = state.gymConfig || {};
+      const setVal = (id, v) => {
+        const el = document.getElementById(id);
+        if (el && v !== undefined && v !== null) el.value = v;
+      };
+      setVal("cfg-gym-name", cfg.gymName);
+      setVal("cfg-unit-name", cfg.unitName);
+      setVal("cfg-address", cfg.address);
+      setVal("cfg-city", cfg.city);
+      setVal("cfg-state", cfg.state);
+      setVal("cfg-country", cfg.country || "Brasil");
+      setVal("cfg-phone", cfg.phone);
+
+      state.pendingLogoDataUrl = cfg.logoUrl || "";
+      renderLogoPreview();
+    }
+
+    function renderLogoPreview() {
+      const box = document.getElementById("cfg-logo-preview-box");
+      const btnRemove = document.getElementById("btn-remove-logo");
+      if (!box) return;
+
+      if (state.pendingLogoDataUrl) {
+        box.innerHTML = `<img src="${state.pendingLogoDataUrl}" alt="Prévia do Logotipo" class="w-full h-full object-contain" />`;
+        if (btnRemove) btnRemove.classList.remove("hidden");
+      } else {
+        box.innerHTML = `<i data-lucide="image" class="w-7 h-7 text-zinc-500"></i>`;
+        if (btnRemove) btnRemove.classList.add("hidden");
+        lucide.createIcons();
+      }
+    }
+
+    const logoFileInput = document.getElementById("cfg-logo-file");
+    if (logoFileInput) {
+      logoFileInput.addEventListener("change", (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith("image/")) {
+          showToast("Selecione um arquivo de imagem válido (PNG, JPG ou WEBP).", "error");
+          e.target.value = "";
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onload = () => {
+            const maxSide = 320;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxSide || h > maxSide) {
+              if (w > h) {
+                h = Math.round((h * maxSide) / w);
+                w = maxSide;
+              } else {
+                w = Math.round((w * maxSide) / h);
+                h = maxSide;
+              }
+            }
+            const canvas = document.createElement("canvas");
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, w, h);
+            state.pendingLogoDataUrl = canvas.toDataURL("image/png", 0.9);
+            renderLogoPreview();
+            showToast("Imagem carregada da galeria. Clique em Salvar Configurações para aplicar.", "info");
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+        e.target.value = "";
+      });
+    }
+
+    const btnRemoveLogo = document.getElementById("btn-remove-logo");
+    if (btnRemoveLogo) {
+      btnRemoveLogo.addEventListener("click", () => {
+        state.pendingLogoDataUrl = "";
+        renderLogoPreview();
+      });
+    }
+
+    const gymSettingsForm = document.getElementById("gym-settings-form");
+    if (gymSettingsForm) {
+      gymSettingsForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (state.profile?.role !== "admin") {
+          showToast("Apenas o Administrador Principal pode alterar as configurações.", "error");
+          return;
+        }
+
+        const updatedConfig = {
+          gymName: document.getElementById("cfg-gym-name").value.trim(),
+          unitName: document.getElementById("cfg-unit-name").value.trim(),
+          logoUrl: state.pendingLogoDataUrl || "",
+          address: document.getElementById("cfg-address").value.trim(),
+          city: document.getElementById("cfg-city").value.trim(),
+          state: document.getElementById("cfg-state").value.trim().toUpperCase(),
+          country: document.getElementById("cfg-country").value.trim() || "Brasil",
+          phone: document.getElementById("cfg-phone").value.trim(),
+          updatedAt: new Date().toISOString()
+        };
+
+        try {
+          await setDoc(doc(db, "dolphin_meds_meta", "gym_config"), updatedConfig);
+          state.gymConfig = { ...state.gymConfig, ...updatedConfig };
+          document.getElementById("sidebar-gym-name").textContent = state.gymConfig.gymName;
+          updateBrandLogos();
+          showToast("Configurações da academia salvas com sucesso!", "success");
+        } catch (err) {
+          showToast("Erro ao salvar configurações: " + err.message, "error");
+        }
+      });
+    }
 
     function refreshAllViews() {
       refreshDashboard();
